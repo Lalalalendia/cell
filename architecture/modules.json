@@ -307,8 +307,16 @@
         "cell-loader.js",
         "cell-types.js",
         "cell-catalog-data.js",
-        "atlas/quiz.js"
+        "atlas/quiz.js",
+        "atlas/history.js"
       ]
+    },
+    "atlas/history.js": {
+      "layer": "atlas",
+      "exports": [
+        "CellAtlasHistory"
+      ],
+      "deps": []
     }
   }
 }
