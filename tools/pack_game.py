@@ -119,7 +119,12 @@ def model_budgets(records, policy, warnings):
         check_limit(record["spritePath"], size, policy["textureBytes"], warnings)
         groups[record["cellType"]] += size
     for cell, size in groups.items():
-        check_limit("model pack " + cell, size, policy["buildBudgets"]["assetPackBytes"], warnings)
+        check_limit(
+            "model pack " + cell,
+            size,
+            policy["buildBudgets"]["assetPackBytes"],
+            warnings,
+        )
     return dict(groups)
 
 
@@ -128,7 +133,10 @@ def copy_models(source, output, data, records):
         dest = output / record["spritePath"]
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source / sample["sprite"], dest)
-        if file_sha256(dest) != record["sha256"] or dest.stat().st_size != record["spriteBytes"]:
+        if (
+            file_sha256(dest) != record["sha256"]
+            or dest.stat().st_size != record["spriteBytes"]
+        ):
             raise ValueError("packaged sprite hash or size mismatch")
 
 
@@ -177,8 +185,11 @@ def bundle_budgets(output, policy, model_groups, records, warnings):
         "largest_texture_bytes": max(r["spriteBytes"] for r in records),
         "model_pack_bytes": model_groups,
         "starter_bundle_bytes": total,
-        "initial_runtime_bytes": total - texture_bytes - manifest_sizes["SOURCE_CATALOG.json"]
-        - (output / "README.txt").stat().st_size - (output / "ATTRIBUTION.txt").stat().st_size
+        "initial_runtime_bytes": total
+        - texture_bytes
+        - manifest_sizes["SOURCE_CATALOG.json"]
+        - (output / "README.txt").stat().st_size
+        - (output / "ATTRIBUTION.txt").stat().st_size
         + first["spriteBytes"],
         "warnings": warnings,
     }

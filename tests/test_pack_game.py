@@ -79,9 +79,16 @@ class PackTests(unittest.TestCase):
                 self.assertEqual(sprite.stat().st_size, s["spriteBytes"])
                 self.assertEqual(sprite.name, s["sha256"] + ".png")
             self.assertEqual(len(list((output / "assets/models").rglob("*.png"))), 5)
-            self.assertEqual(result["starter_bundle_bytes"], sum(p.stat().st_size for p in output.rglob("*") if p.is_file()))
-            self.assertLess(result["initial_runtime_bytes"], result["starter_bundle_bytes"])
-            self.assertEqual(result["texture_bytes"], sum(s["spriteBytes"] for s in data["samples"]))
+            self.assertEqual(
+                result["starter_bundle_bytes"],
+                sum(p.stat().st_size for p in output.rglob("*") if p.is_file()),
+            )
+            self.assertLess(
+                result["initial_runtime_bytes"], result["starter_bundle_bytes"]
+            )
+            self.assertEqual(
+                result["texture_bytes"], sum(s["spriteBytes"] for s in data["samples"])
+            )
             self.assertTrue((output / "index.html").is_file())
             self.assertTrue((output / "cell-camera.js").is_file())
             self.assertTrue((output / "ATTRIBUTION.txt").is_file())
@@ -126,7 +133,11 @@ class PackTests(unittest.TestCase):
             src = self.fixture(root)
             a, b = root / "a", root / "b"
             self.assertEqual(package(src, a), package(src, b))
-            inventory = lambda d: {p.relative_to(d).as_posix(): file_sha256(p) for p in d.rglob("*") if p.is_file()}
+            inventory = lambda d: {
+                p.relative_to(d).as_posix(): file_sha256(p)
+                for p in d.rglob("*")
+                if p.is_file()
+            }
             self.assertEqual(inventory(a), inventory(b))
 
     def test_untrusted_specimen_id_rejected(self):

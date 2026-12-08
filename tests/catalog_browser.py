@@ -114,7 +114,12 @@ def verify_lazy_start(page, report):
     page.wait_for_function("activeSpecimen!==null && window.__cellDraw.count>0")
     count = page.evaluate("new Set(window.__modelRequests).size")
     check(count == 1, "only selected starter texture loaded")
-    check(page.evaluate("runtimeCatalog.count===100 && Object.values(runtimeCatalog.groups).flat().every(s=>!('dataUrl' in s) && s.spritePath.endsWith('.png'))"), "metadata-only manifest")
+    check(
+        page.evaluate(
+            "runtimeCatalog.count===100 && Object.values(runtimeCatalog.groups).flat().every(s=>!('dataUrl' in s) && s.spritePath.endsWith('.png'))"
+        ),
+        "metadata-only manifest",
+    )
     report["model_urls_at_boot"] = count
     print("PROOF DATA03-LAZY 1/100 starter images; metadata only", flush=True)
 
@@ -623,7 +628,9 @@ def run(bundle, output):
         page.goto((bundle / "index.html").resolve().as_uri())
         verify_lazy_start(page, report)
         groups = verify_catalog(page, output, report)
-        report["unique_model_urls"] = page.evaluate("new Set(window.__modelRequests).size")
+        report["unique_model_urls"] = page.evaluate(
+            "new Set(window.__modelRequests).size"
+        )
         check(report["unique_model_urls"] == 100, "100 distinct local model URLs")
         print("PROOF DATA03-PNG 100/100 distinct local URLs", flush=True)
         verify_eosinophil(page, output, groups, report)
