@@ -1,68 +1,88 @@
-name: MODEL-02 / GAME-02 offline catalog
+name: CELL Integration
 on:
   push:
-    paths:
-      - 'tools/build_catalog.py'
-      - 'tools/pack_game.py'
-      - 'tests/test_pack_game.py'
-      - 'tests/catalog_browser.py'
-      - 'index.html'
-      - 'cell.css'
-      - 'cell-loader.js'
-      - 'app/**'
-      - 'game/**'
-      - 'render/**'
-      - 'ui/**'
-      - 'architecture/modules.json'
-      - 'architecture/policy.json'
-      - 'cell-types.js'
-      - 'cell-catalog-data.js'
-      - 'cell-raster.js'
-      - 'cell-camera.js'
-      - 'tests/browser_smoke.py'
-      - 'tools/build_models.py'
-      - 'tests/test_catalog.py'
-      - '.github/workflows/model-catalog.yml'
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
-  catalog:
+  integration:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install Pillow==11.3.0
-      - name: Fetch and verify the previously accepted dataset snapshot
+      - run: python -m pip install Pillow==11.3.0 playwright==1.51.0
+      - name: Restore exact prepared model cache
+        id: models
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/cell-prepared
+          key: cell-models-v1-${{ runner.os }}-${{ runner.arch }}-pillow11.3.0-2a1730ce3a772e34bd1089b1aec44597e75b94ab0d26fbe697cb1189a9155090-5061872d1eaef209231895aac66a1af2a201019755ce9d64d9bcb80408f128cd-${{ hashFiles('tools/build_models.py', 'tools/build_catalog.py', 'tools/ci_models.py') }}
+      - name: Fetch and verify source snapshot once
+        if: steps.models.outputs.cache-hit != 'true'
         run: |
           mkdir -p /tmp/cell-data
           curl --fail --location --retry 2 --max-time 240 --output /tmp/cell-data/pbcseg_final_v1.tar https://huggingface.co/datasets/apple2373/wbcattplus/resolve/main/pbcseg_final_v1.tar
           curl --fail --location --retry 2 --max-time 60 --output /tmp/cell-data/attributes.csv https://raw.githubusercontent.com/apple2373/wbcattplus/main/dataset_txt/pbc_attr_v1_ccrop_all.csv
           printf '%s  %s\n' '5061872d1eaef209231895aac66a1af2a201019755ce9d64d9bcb80408f128cd' /tmp/cell-data/attributes.csv '2a1730ce3a772e34bd1089b1aec44597e75b94ab0d26fbe697cb1189a9155090' /tmp/cell-data/pbcseg_final_v1.tar | sha256sum --check
-      - name: Build and verify 20 real specimens per class
-        run: python -m tools.build_catalog /tmp/cell-data/pbcseg_final_v1.tar /tmp/cell-data/attributes.csv /tmp/cell-catalog --per-class 20
+          echo "PROOF CI01-SOURCE downloads=1"
+      - name: Build both model sets from the same verified snapshot
+        if: steps.models.outputs.cache-hit != 'true'
+        run: |
+          python -m tools.build_models /tmp/cell-data/pbcseg_final_v1.tar /tmp/cell-data/attributes.csv /tmp/cell-prepared/sample --limit 3
+          python -m tools.build_catalog /tmp/cell-data/pbcseg_final_v1.tar /tmp/cell-data/attributes.csv /tmp/cell-prepared/catalog --per-class 20
+          python -m tools.ci_models /tmp/cell-prepared seal
+      - name: Verify warm cache without rebuilding
+        if: steps.models.outputs.cache-hit == 'true'
+        run: |
+          python -m tools.ci_models /tmp/cell-prepared verify
+          echo "PROOF CI01-SOURCE downloads=0 builds=0"
+      - uses: actions/cache/save@v4
+        if: steps.models.outputs.cache-hit != 'true'
+        with:
+          path: /tmp/cell-prepared
+          key: ${{ steps.models.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: real-neutrophil-sprites
+          path: /tmp/cell-prepared/sample/
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: cell-model02-catalog
-          path: /tmp/cell-catalog/
+          path: /tmp/cell-prepared/catalog/
           if-no-files-found: error
           retention-days: 30
-      - name: Package offline game
-        run: python -m tools.pack_game /tmp/cell-catalog /tmp/cell-game | tee /tmp/cell-data-budgets.json
+      - name: Package offline game and check data budgets
+        run: python -m tools.pack_game /tmp/cell-prepared/catalog /tmp/cell-game | tee /tmp/cell-data-budgets.json
       - uses: actions/upload-artifact@v4
         with:
           name: cell-data-budget-report
           path: /tmp/cell-data-budgets.json
           if-no-files-found: error
           retention-days: 30
-      - name: Install pinned Chromium
+      - name: Install Chromium once
         run: |
-          python -m pip install playwright==1.51.0
           python -m playwright install --with-deps chromium
-      - name: Load all 100 real specimens in Chromium
+          echo "PROOF CI01-CHROMIUM installs=1"
+      - name: Actual raster, input and mobile browser regression
+        run: python -m tests.browser_smoke /tmp/cell-prepared/sample /tmp/cell-browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sim-02-browser-evidence
+          path: /tmp/cell-browser/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: All real specimens and seven scenarios in Chromium
         run: python -m tests.catalog_browser /tmp/cell-game /tmp/cell-game-evidence
       - uses: actions/upload-artifact@v4
         if: always()

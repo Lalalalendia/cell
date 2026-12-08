@@ -103,3 +103,7 @@ Cell catalog validation is decomposed into independent predicates; dataset proce
 ## DATA-03: metadata-only catalog and lossless external sprites
 
 The offline bundle uses schema 2 and local SHA-256-addressed PNG files; no inline base64. Only the selected image is decoded at startup. The complete starter directory, both manifests, individual textures and class asset groups have enforced size budgets. Package creation is staged and verified before publication. Source manifests and pixels stay identical; source photos and masks remain in the full model artifact. External optional pack discovery is not implemented yet.
+
+## CI-01: unified integration and exact model cache
+
+Two workflows run on PR and main pushes. The integration workflow shares one verified source snapshot and one Chromium installation across both prior browser suites. Prepared model output is reused only with an exact source/builder/Pillow key and checked file inventory and manifests. Cold and warm proof markers distinguish real downloads/rebuilds from reuse. Existing evidence and offline artifacts are retained. Individual job timeouts are 5/10 minutes; p90 is a measured goal, not implied by the timeout. Local Python unit suite also needs PyYAML 6.0.2.
