@@ -1,6 +1,9 @@
 :root {
   color-scheme: dark;
   font-family: system-ui, sans-serif;
+  --accent: #a9d8bd;
+  --primary: #416455;
+  --primary-edge: #789f88;
   background: #101d24;
   color: #e5eef0;
 }
@@ -17,6 +20,12 @@ main {
 }
 h1 {
   font-size: 24px;
+  line-height: 1.2;
+  margin: 0 0 8px;
+}
+header p {
+  font-size: 14px;
+  margin: 0;
 }
 h2 {
   font-size: 19px;
@@ -60,6 +69,34 @@ input {
 }
 button:not(:disabled) {
   cursor: pointer;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#reviewSave:not(:disabled) {
+  background: var(--primary);
+  border-color: var(--primary-edge);
+  font-weight: 600;
+}
+.queue p {
+  margin: 0 0 8px;
+}
+#reviewCounts {
+  font-weight: 600;
+}
+#reviewStorage {
+  font-size: 13px;
+}
+#reviewImageStatus {
+  margin: 0 0 10px;
+}
+#reviewCatalog {
+  font-size: 13px;
 }
 :disabled {
   opacity: 0.65;
@@ -128,12 +165,47 @@ dd {
   main {
     padding: 10px;
   }
+  h1 {
+    font-size: 22px;
+  }
+  header p {
+    font-size: 13px;
+  }
   section {
     padding: 10px;
+    margin: 10px 0;
+  }
+  #reviewName {
+    font-size: 17px;
+    overflow-wrap: anywhere;
+    margin-bottom: 6px;
+  }
+  #reviewCounts {
+    font-size: 14px;
+  }
+  #reviewImageStatus {
+    font-size: 13px;
   }
   .controls,
   .images {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .queue-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 8px;
+    font-size: 13px;
+  }
+  .queue-controls label:last-child {
+    grid-column: 1/-1;
+  }
+  .queue .actions {
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .queue .actions button {
+    flex: 1;
+    font-size: 13px;
+    padding: 6px;
   }
   .images img {
     height: 190px;
@@ -142,7 +214,12 @@ dd {
     flex: 1 1 130px;
   }
   dl {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    font-size: 13px;
+    gap: 8px;
+  }
+  dt {
+    overflow-wrap: anywhere;
   }
 }
 
