@@ -377,6 +377,64 @@
         "tools/review_catalog.py",
         "tools/catalog_profile.py"
       ]
+    },
+    "review/index.html": {
+      "layer": "entry",
+      "exports": [],
+      "deps": [
+        "review/style.css",
+        "review/data.js",
+        "review/csv.js",
+        "review/records.js",
+        "review/page.js"
+      ]
+    },
+    "review/style.css": {
+      "layer": "ui",
+      "exports": [],
+      "deps": []
+    },
+    "review/data.js": {
+      "layer": "data",
+      "exports": [
+        "CELL_REVIEW_DATA"
+      ],
+      "deps": []
+    },
+    "review/csv.js": {
+      "layer": "atlas",
+      "exports": [
+        "CellReviewCSV"
+      ],
+      "deps": []
+    },
+    "review/records.js": {
+      "layer": "atlas",
+      "exports": [
+        "CellReviewRecords"
+      ],
+      "deps": []
+    },
+    "review/page.js": {
+      "layer": "atlas",
+      "exports": [
+        "CellReviewPage"
+      ],
+      "deps": [
+        "review/data.js",
+        "review/csv.js",
+        "review/records.js"
+      ]
+    },
+    "tools/pack_review.py": {
+      "layer": "tool",
+      "exports": [],
+      "deps": [
+        "tools/build_models.py",
+        "tools/pack_game.py",
+        "tools/review_catalog.py",
+        "tools/review_import.py"
+      ]
     }
   }
 }

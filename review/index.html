@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CELL — экспертная проверка</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main>
+    <header>
+      <h1>CELL / Проверка каталога</h1>
+      <p>Офлайн-интерфейс для человека, проверяющего разметку и сегментацию. Не для диагностики.
+      Автоматические метрики не являются экспертным заключением.</p>
+    </header>
+    <section aria-label="Прогресс">
+      <p id="reviewCounts" role="status">Загрузка каталога…</p>
+      <p id="reviewCatalog"></p>
+      <p id="reviewStorage" role="status"></p>
+      <div class="controls">
+        <label>Класс <select id="reviewClass" disabled><option value="all">Все классы</option></select></label>
+        <label>Очередь <select id="reviewFilter" disabled>
+          <option value="all">Все экземпляры</option>
+          <option value="pending">Ожидают проверки</option>
+          <option value="priority">Приоритетные, ожидают</option>
+          <option value="accepted">Приняты</option>
+          <option value="rejected">Отклонены</option>
+          <option value="uncertain">Сомнение</option>
+        </select></label>
+        <label>Экземпляр <select id="reviewSpecimen" disabled></select></label>
+      </div>
+      <div class="actions">
+        <button id="reviewPrev" disabled>Предыдущий</button>
+        <button id="reviewNext" disabled>Следующий</button>
+        <button id="reviewExport" disabled>Экспорт CSV</button>
+        <label class="file-label">Импорт CSV <input id="reviewImport" type="file" accept=".csv,text/csv" disabled /></label>
+      </div>
+    </section>
+    <section>
+      <h2 id="reviewName">Экземпляр не выбран</h2>
+      <p id="reviewImageStatus" role="status"></p>
+      <div id="reviewImages" class="images"></div>
+      <p>Откройте изображения по ссылкам под ними для просмотра исходного разрешения.
+        Маска сохранена как в источнике; рамки не отражают физический масштаб.</p>
+      <dl id="reviewMetrics"></dl>
+    </section>
+    <section>
+      <h2>Заключение проверяющего</h2>
+      <form id="reviewForm">
+        <fieldset id="reviewFields" disabled>
+          <label>Проверяющий <input id="reviewer" maxlength="150" autocomplete="off" /></label>
+          <div class="controls">
+            <label>Класс по исходной разметке <select id="label_assessment">
+              <option value="">Не выбрано</option><option value="agree">Согласен</option>
+              <option value="disagree">Не согласен</option><option value="uncertain">Сомнение</option>
+            </select></label>
+            <label>Маска <select id="mask_assessment">
+              <option value="">Не выбрано</option><option value="adequate">Адекватна</option>
+              <option value="needs_correction">Нужна коррекция</option><option value="uncertain">Сомнение</option>
+            </select></label>
+            <label>Решение <select id="decision">
+              <option value="">Не выбрано</option><option value="accept">Принять</option>
+              <option value="reject">Отклонить</option><option value="uncertain">Сомнение</option>
+            </select></label>
+          </div>
+          <label>Комментарий <textarea id="notes" rows="4" maxlength="2000"></textarea></label>
+          <p>Принятие требует согласия с исходным классом и адекватной маски. Отклонение и сомнение требуют причины.
+            Не начинайте имя или комментарий с символов формулы (=, +, -, @).</p>
+          <div class="actions">
+            <button type="submit" id="reviewSave">Сохранить заключение</button>
+            <button type="button" id="reviewDiscard" disabled>Отменить правки</button>
+            <button type="button" id="reviewClear">Вернуть в ожидание</button>
+          </div>
+        </fieldset>
+      </form>
+      <p id="reviewMessage" role="status"></p>
+    </section>
+    <p>История хранится локально, если браузер разрешает это для file://. Регулярно экспортируйте полный CSV:
+      он позволяет возобновить проверку в другом браузере. Импорт заменяет текущий сохранённый набор после подтверждения.
+      Экспорт содержит все строки, включая ожидающие. Идентификаторы и хеши нельзя редактировать.
+      Квалификация проверяющего программно не подтверждается.</p>
+    <p><a href="REVIEW_README.txt">Инструкция</a> · <a href="../ATTRIBUTION.txt">Источники и лицензии</a></p>
+  </main>
+  <script src="data.js"></script>
+  <script src="csv.js"></script>
+  <script src="records.js"></script>
+  <script src="page.js"></script>
+</body>
+</html>

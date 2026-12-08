@@ -170,6 +170,7 @@ def generate(catalog_dir):
     )
     (review / "REVIEW_README.txt").write_text(
         "CELL MODEL-03: HUMAN REVIEW, NOT DIAGNOSTIC VALIDATION.\n"
+        "Open review/index.html in the extracted artifact for the offline review workbench; export the complete CSV regularly. "
         "Paths in REVIEW.csv are relative to the catalog root (one level above review/). "
         "Open the original photograph, indexed mask and segmented PNG at full resolution; "
         "class sheets are navigation aids, not substitutes for full-size review. "

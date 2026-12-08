@@ -59,6 +59,7 @@ jobs:
         run: |
           cp -a /tmp/cell-prepared/catalog /tmp/cell-model03-catalog
           python -m tools.review_catalog /tmp/cell-model03-catalog
+          python -m tools.pack_review /tmp/cell-model03-catalog
       - uses: actions/upload-artifact@v4
         with:
           name: cell-model03-catalog
