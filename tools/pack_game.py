@@ -14,11 +14,11 @@ from tools.build_models import file_sha256
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def app_files(root):
+def app_files(root, entrypoints=("index.html", "atlas.html")):
     modules = json.loads(
         (root / "architecture/modules.json").read_text(encoding="utf-8")
     )["modules"]
-    pending = ["index.html"]
+    pending = list(entrypoints)
     seen = set()
     while pending:
         path = pending.pop()
@@ -39,6 +39,22 @@ def verify_files(source, sample):
         ):
             raise ValueError("source file hash or path mismatch: " + key)
     return source / sample["sprite"]
+
+
+def photo_record(source, sample):
+    path = source / sample["photo"]
+    with Image.open(path) as im:
+        extension = {"JPEG": "jpg", "PNG": "png"}.get(im.format)
+        width, height = im.size
+        im.verify()
+    if not extension or not (1 <= width <= 2048 and 1 <= height <= 2048):
+        raise ValueError("unsupported source photograph")
+    return {
+        "photoPath": f"assets/photos/{sample['photo_sha256']}.{extension}",
+        "photoBytes": path.stat().st_size,
+        "photoWidth": width,
+        "photoHeight": height,
+    }
 
 
 def make_record(source, s):
@@ -70,6 +86,7 @@ def make_record(source, s):
         "sourcePhoto": s["photo"],
         "spritePath": f"assets/models/{cell}/{s['sprite_sha256']}.png",
         "spriteBytes": path.stat().st_size,
+        **photo_record(source, s),
     }
 
 
@@ -77,13 +94,14 @@ def collect_records(source, data):
     if data["schema"] != 1 or data["kind"] != "cell-raster-catalog":
         raise ValueError("unknown source catalog")
     records = []
-    seen_ids, seen_hashes = set(), set()
+    seen_ids, seen_hashes, seen_photos = set(), set(), set()
     for s in data["samples"]:
-        if s["id"] in seen_ids or s["sprite_sha256"] in seen_hashes:
+        if s["id"] in seen_ids or s["sprite_sha256"] in seen_hashes or s["photo_sha256"] in seen_photos:
             raise ValueError("duplicate specimen")
         records.append(make_record(source, s))
         seen_ids.add(s["id"])
         seen_hashes.add(s["sprite_sha256"])
+        seen_photos.add(s["photo_sha256"])
     counts = Counter(s["cellType"] for s in records)
     if (
         set(counts) != set(CLASSES)
@@ -115,9 +133,10 @@ def check_limit(label, size, bounds, warnings):
 def model_budgets(records, policy, warnings):
     groups = Counter()
     for record in records:
-        size = record["spriteBytes"]
-        check_limit(record["spritePath"], size, policy["textureBytes"], warnings)
-        groups[record["cellType"]] += size
+        for prefix in ("sprite", "photo"):
+            size = record[prefix + "Bytes"]
+            check_limit(record[prefix + "Path"], size, policy["textureBytes"], warnings)
+            groups[record["cellType"]] += size
     for cell, size in groups.items():
         check_limit(
             "model pack " + cell,
@@ -130,15 +149,12 @@ def model_budgets(records, policy, warnings):
 
 def copy_models(source, output, data, records):
     for sample, record in zip(data["samples"], records, strict=True):
-        dest = output / record["spritePath"]
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source / sample["sprite"], dest)
-        if (
-            file_sha256(dest) != record["sha256"]
-            or dest.stat().st_size != record["spriteBytes"]
-        ):
-            raise ValueError("packaged sprite hash or size mismatch")
-
+        for prefix, digest in (("sprite", "sha256"), ("photo", "photoSha256")):
+            dest = output / record[prefix + "Path"]
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source / sample[prefix], dest)
+            if file_sha256(dest) != record[digest] or dest.stat().st_size != record[prefix + "Bytes"]:
+                raise ValueError("packaged image hash or size mismatch")
 
 def write_bundle(source, output, root, data, records):
     copy_app(root, output)
@@ -159,13 +175,13 @@ def write_bundle(source, output, root, data, records):
     shutil.copyfile(source / "ATTRIBUTION.txt", output / "ATTRIBUTION.txt")
     shutil.copyfile(source / "catalog.json", output / "SOURCE_CATALOG.json")
     (output / "README.txt").write_text(
-        "CELL: extract all files to one directory and open index.html in Chromium or another modern browser. No server, internet or installation required. Keep assets/models with the game. Images are loaded from local PNG files only as selected. Five classes and seven educational roles. Generic lymphocyte photographs are not subtype-identified. Camera Auto follows the cell on narrow screens; select overview to navigate the whole field. SOURCE_CATALOG.json refers to the full MODEL-02 data artifact; source photos and masks are not duplicated in this game bundle. Expert morphology review pending. See ATTRIBUTION.txt.\n",
+        "CELL: extract all files to one directory and open index.html in Chromium or another modern browser. No server, internet or installation required. Keep assets/models with the game. Images are loaded from local PNG files only as selected. Five classes and seven educational roles. Generic lymphocyte photographs are not subtype-identified. Camera Auto follows the cell on narrow screens; select overview to navigate the whole field. SOURCE_CATALOG.json refers to the full MODEL-02 data artifact; the atlas uses the original source photos, and masks remain in the full model artifact. Open atlas.html for identification exercises. Expert morphology review pending. See ATTRIBUTION.txt.\n",
         encoding="utf-8",
     )
     return payload["sourceCatalogSha256"]
 
 
-def bundle_budgets(output, policy, model_groups, records, warnings):
+def bundle_budgets(output, root, policy, model_groups, records, warnings):
     bounds = policy["buildBudgets"]
     manifest_sizes = {
         name: (output / name).stat().st_size
@@ -176,21 +192,20 @@ def bundle_budgets(output, policy, model_groups, records, warnings):
     # The complete distributed starter directory, not just HTTP transfers.
     total = sum(p.stat().st_size for p in output.rglob("*") if p.is_file())
     check_limit("complete starter bundle", total, bounds["startupBytes"], warnings)
-    texture_bytes = sum(model_groups.values())
+    texture_bytes = sum(r['spriteBytes'] for r in records)
+    photo_bytes = sum(r['photoBytes'] for r in records)
+    initial_code_bytes = sum((output / name).stat().st_size for name in app_files(root, ('index.html',)))
     first = next(r for r in records if r["cellType"] == "neutrophil")
     return {
         "runtime_manifest_bytes": manifest_sizes["cell-catalog-data.js"],
         "source_manifest_bytes": manifest_sizes["SOURCE_CATALOG.json"],
         "texture_bytes": texture_bytes,
+        "photo_bytes": photo_bytes,
+        "largest_photo_bytes": max(r["photoBytes"] for r in records),
         "largest_texture_bytes": max(r["spriteBytes"] for r in records),
         "model_pack_bytes": model_groups,
         "starter_bundle_bytes": total,
-        "initial_runtime_bytes": total
-        - texture_bytes
-        - manifest_sizes["SOURCE_CATALOG.json"]
-        - (output / "README.txt").stat().st_size
-        - (output / "ATTRIBUTION.txt").stat().st_size
-        + first["spriteBytes"],
+        "initial_runtime_bytes": initial_code_bytes + manifest_sizes["cell-catalog-data.js"] + first["spriteBytes"],
         "warnings": warnings,
     }
 
@@ -211,7 +226,7 @@ def package(catalog_dir, output, root=ROOT):
         stage = Path(temp) / "bundle"
         stage.mkdir()
         source_hash = write_bundle(source, stage, root, data, records)
-        budgets = bundle_budgets(stage, policy, groups, records, warnings)
+        budgets = bundle_budgets(stage, root, policy, groups, records, warnings)
         if output.exists():
             output.rmdir()
         stage.rename(output)

@@ -91,6 +91,15 @@ jobs:
           path: /tmp/cell-game-evidence/
           if-no-files-found: warn
           retention-days: 30
+      - name: Real photograph and sprite identification in Chromium
+        run: python -m tests.atlas_browser /tmp/cell-game /tmp/cell-atlas-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atlas-01-browser-evidence
+          path: /tmp/cell-atlas-evidence/
+          if-no-files-found: warn
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: success()
         with:

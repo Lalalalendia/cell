@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>CELL — распознавание клеток</title>
+<link rel="stylesheet" href="cell.css" />
+<link rel="stylesheet" href="atlas/atlas.css" />
+</head>
+<body>
+<main id="atlas">
+<header><h1>CELL / Распознавание клеток</h1><a href="index.html">К игровым сценариям</a></header>
+<p class="hint">Учебные задания по пяти классам лейкоцитов. Ответы основаны на разметке WBCAtt+, экспертная морфологическая проверка пока не проведена. Это не клиническая диагностика.</p>
+<section class="stat atlas-settings">
+<label>Режим <select id="atlasMode" disabled>
+<option value="photo">Фотография → название</option>
+<option value="sprite">Растровая модель → название</option>
+<option value="reverse">Название → фотография</option>
+</select></label>
+<button id="atlasRestart" type="button" disabled>Новая сессия</button>
+</section>
+<section class="stat atlas-task">
+<p id="atlasProgress" aria-live="polite">Загрузка каталога…</p>
+<h2 id="atlasPrompt">Распознавание</h2>
+<img id="atlasImage" alt="Изображение клетки для распознавания" hidden />
+<div id="atlasChoices" role="group" aria-label="Варианты ответа"></div>
+<p id="atlasFeedback" role="status">Подготовка заданий…</p>
+<button id="atlasNext" type="button" disabled>Следующий вопрос</button>
+</section>
+<section class="stat">
+<h2>Статистика текущей сессии</h2>
+<table><thead><tr><th>Класс</th><th>Ответы</th><th>Верно</th><th>Ошибки</th></tr></thead><tbody id="atlasStats"></tbody></table>
+<p class="hint">Новая сессия и смена режима сбрасывают статистику. Данные не отправляются на сервер.</p>
+</section>
+<p class="hint">Исходные фотографии сохранены без перекодирования. Лимфоциты распознаются только на уровне класса. Авторы и лицензии — <a href="ATTRIBUTION.txt">ATTRIBUTION.txt</a>.</p>
+</main>
+<script src="cell-loader.js"></script>
+<script>
+CellLoader.load("atlas/page.js").then(()=>CellAtlasPage.start()).catch(()=>{
+document.getElementById("atlasFeedback").textContent="Не удалось загрузить тренажёр.";
+});
+</script>
+</body>
+</html>

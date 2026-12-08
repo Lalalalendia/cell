@@ -107,3 +107,7 @@ The offline bundle uses schema 2 and local SHA-256-addressed PNG files; no inlin
 ## CI-01: unified integration and exact model cache
 
 Two workflows run on PR and main pushes. The integration workflow shares one verified source snapshot and one Chromium installation across both prior browser suites. Prepared model output is reused only with an exact source/builder/Pillow key and checked file inventory and manifests. Cold and warm proof markers distinguish real downloads/rebuilds from reuse. Existing evidence and offline artifacts are retained. Individual job timeouts are 5/10 minutes; p90 is a measured goal, not implied by the timeout. Local Python unit suite also needs PyYAML 6.0.2.
+
+## ATLAS-01: morphology recognition
+
+Open atlas.html or the link in the game. Three modes: source photograph to class, raster sprite to class, class to source photograph. Each session has ten randomized targets, two per class, without repeat targets; reverse choices contain one specimen of each class. Exactly one answer is recorded per question; feedback uses dataset labels, and per-class attempted/correct/wrong counters reset on new session or mode change. No server, persistent storage, diagnosis, or subtype inference. Original source photographs are copied byte-for-byte, with SHA-addressed paths, validated size/dimensions, and inclusion in existing model-group and starter budgets; masks remain in MODEL-02. Browser acceptance uses the same integration workflow and Chromium installation. Expert review remains pending.

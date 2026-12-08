@@ -78,6 +78,10 @@ class PackTests(unittest.TestCase):
                 self.assertEqual(file_sha256(sprite), s["sha256"])
                 self.assertEqual(sprite.stat().st_size, s["spriteBytes"])
                 self.assertEqual(sprite.name, s["sha256"] + ".png")
+                photo = output / s["photoPath"]
+                self.assertEqual(file_sha256(photo), s["photoSha256"])
+                self.assertEqual(photo.stat().st_size, s["photoBytes"])
+                self.assertEqual([s["photoWidth"], s["photoHeight"]], [12, 12])
             self.assertEqual(len(list((output / "assets/models").rglob("*.png"))), 5)
             self.assertEqual(
                 result["starter_bundle_bytes"],
@@ -90,6 +94,10 @@ class PackTests(unittest.TestCase):
                 result["texture_bytes"], sum(s["spriteBytes"] for s in data["samples"])
             )
             self.assertTrue((output / "index.html").is_file())
+            self.assertTrue((output / "atlas.html").is_file())
+            self.assertTrue((output / "atlas/quiz.js").is_file())
+            self.assertEqual(result["photo_bytes"], sum(s["photoBytes"] for s in data["samples"]))
+            self.assertEqual(sum(result["model_pack_bytes"].values()), result["texture_bytes"] + result["photo_bytes"])
             self.assertTrue((output / "cell-camera.js").is_file())
             self.assertTrue((output / "ATTRIBUTION.txt").is_file())
 
@@ -125,7 +133,7 @@ class PackTests(unittest.TestCase):
             policy["textureBytes"] = [1, 512000]
             with patch("tools.pack_game.load_policy", return_value=policy):
                 result = package(src, root / "out")
-            self.assertEqual(len(result["warnings"]), 5)
+            self.assertEqual(len(result["warnings"]), 10)
 
     def test_pack_is_reproducible(self):
         with tempfile.TemporaryDirectory() as td:
