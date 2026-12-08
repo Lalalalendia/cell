@@ -1,16 +1,11 @@
 #reference {
   max-width: 1000px;
 }
-#reference nav {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
 #reference section {
   margin-bottom: 12px;
 }
 #reference h2 {
-  font-size: 19px;
+  font-size: var(--heading-size);
   margin: 8px 0 12px;
 }
 .reference-controls {
@@ -26,12 +21,12 @@
   min-width: 0;
 }
 .reference-controls select {
-  min-height: 44px;
+  min-height: var(--target-size);
   width: 100%;
   min-width: 0;
-  background: #213743;
+  background: var(--control);
   color: var(--ink);
-  border: 1px solid #58737f;
+  border: 1px solid var(--control-edge);
   border-radius: 6px;
   font: inherit;
   padding: 6px 8px;

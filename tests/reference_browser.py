@@ -73,6 +73,17 @@ def verify_mobile(page, rows, output):
     print("PROOF ATLAS04-MOBILE 320px, subtype caveat, navigation", flush=True)
 
 
+def verify_navigation(page, current):
+    nav = page.locator("header .section-nav")
+    expect(nav.locator("a")).to_have_count(3)
+    expect(nav.locator('[aria-current="page"]')).to_have_count(1)
+    expect(nav.locator('[aria-current="page"]')).to_have_attribute("href", current)
+    for link in nav.locator("a").all():
+        bounds = link.bounding_box()
+        assert bounds and bounds["height"] >= 44
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
 def verify_source_checkout(browser, output):
     page = browser.new_page(viewport={"width": 320, "height": 760})
     page.goto((Path(__file__).resolve().parents[1] / "reference.html").as_uri())
@@ -105,12 +116,21 @@ def run(bundle, output):
             else None,
         )
         page.goto((bundle / "atlas.html").resolve().as_uri())
+        verify_navigation(page, "atlas.html")
         page.locator('a[href="reference.html"]').click()
         expect(page.locator("#refStatus")).to_have_attribute("data-state", "ready")
+        verify_navigation(page, "reference.html")
         verify_classes(page, rows, output)
         verify_mobile(page, rows, output)
+        verify_navigation(page, "reference.html")
         page.locator('a[href="index.html"]').click()
         expect(page.locator("#classSelect")).to_be_enabled()
+        verify_navigation(page, "index.html")
+        page.locator('a[href="atlas.html"]').click()
+        expect(page.locator("#atlasMode")).to_be_enabled()
+        verify_navigation(page, "atlas.html")
+        page.screenshot(path=str(output / "ui03-atlas-mobile.png"), full_page=True)
+        print("PROOF UI03-NAV three sections; current page; 44px targets; 320px")
         page.locator('a[href="reference.html"]').click()
         expect(page.locator("#refStatus")).to_have_attribute("data-state", "ready")
         verify_source_checkout(browser, output)
