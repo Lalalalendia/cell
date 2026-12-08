@@ -98,7 +98,9 @@ def verify_atlas_compact(page, output):
         assert bounds and bounds["y"] + bounds["height"] <= 760, bounds
         image = page.locator("#atlasImage").bounding_box()
         assert image and image["height"] >= 230, image
-        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= window.innerWidth"
+        )
         print(
             f"PROOF UI04-TASK {width}px first answer bottom={bounds['y'] + bounds['height']:.1f}"
         )
