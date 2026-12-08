@@ -12,7 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class CiPolicyTests(unittest.TestCase):
     def setUp(self):
-        self.budgets = json.loads((ROOT / "architecture/policy.json").read_text())["ciBudgets"]
+        self.budgets = json.loads((ROOT / "architecture/policy.json").read_text())[
+            "ciBudgets"
+        ]
         self.workflows = {
             p.name: yaml.load(p.read_text(), Loader=yaml.BaseLoader)
             for p in (ROOT / ".github/workflows").glob("*.yml")
@@ -53,6 +55,18 @@ class CiPolicyTests(unittest.TestCase):
         steps = self.workflows["model-catalog.yml"]["jobs"]["integration"]["steps"]
         restore = next(s for s in steps if s.get("uses") == "actions/cache/restore@v4")
         self.assertNotIn("restore-keys", restore["with"])
-        for part in ("tools/build_models.py", "tools/build_catalog.py", "tools/ci_models.py", "pillow11.3.0", "2a1730ce3a772e34bd1089b1aec44597e75b94ab0d26fbe697cb1189a9155090", "5061872d1eaef209231895aac66a1af2a201019755ce9d64d9bcb80408f128cd"):
+        for part in (
+            "tools/build_models.py",
+            "tools/build_catalog.py",
+            "tools/ci_models.py",
+            "pillow11.3.0",
+            "2a1730ce3a772e34bd1089b1aec44597e75b94ab0d26fbe697cb1189a9155090",
+            "5061872d1eaef209231895aac66a1af2a201019755ce9d64d9bcb80408f128cd",
+        ):
             self.assertIn(part, restore["with"]["key"])
-        self.assertTrue(any("tools.ci_models" in s.get("run", "") and "verify" in s.get("run", "") for s in steps))
+        self.assertTrue(
+            any(
+                "tools.ci_models" in s.get("run", "") and "verify" in s.get("run", "")
+                for s in steps
+            )
+        )
