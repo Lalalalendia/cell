@@ -46,12 +46,7 @@
     if (!c.close || !target) return null;
     const goal = worldToScreen(c, target.x, target.y);
     const r = Math.max(0, radius) * c.scale;
-    if (
-      goal.x + r >= 0 &&
-      goal.x - r <= c.width &&
-      goal.y + r >= 0 &&
-      goal.y - r <= c.height
-    )
+    if (goal.x + r >= 0 && goal.x - r <= c.width && goal.y + r >= 0 && goal.y - r <= c.height)
       return null;
     const from = worldToScreen(c, player.x, player.y);
     const dx = goal.x - from.x,
