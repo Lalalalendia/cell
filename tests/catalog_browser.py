@@ -601,6 +601,45 @@ def verify_catalog_camera(page, output, report):
     )
 
 
+def verify_offscreen_guidance(page, output, report):
+    page.set_viewport_size({"width":390,"height":844})
+    page.locator("#cameraMode").select_option("close")
+    view=page.locator("#viewInfo")
+    for cell,role,label in (
+        ("neutrophil",None,"бактерия"),
+        ("basophil",None,"аллерген"),
+        ("monocyte",None,"участок эндотелия"),
+        ("lymphocyte","b","зона активации"),
+        ("lymphocyte","cd8","клетки для проверки"),
+        ("lymphocyte","nk","клетки для проверки"),
+        ("eosinophil",None,"гельминт"),
+    ):
+        page.locator("#classSelect").select_option(cell)
+        page.wait_for_function("(cell)=>sim.state.cellType===cell",arg=cell)
+        if role:
+            page.locator("#lymphRole").select_option(role)
+            page.wait_for_function("(role)=>sim.state.lymph.role===role",arg=role)
+        page.locator("#reset").click()
+        expect(view).to_have_attribute("data-guide",label)
+        expect(view).to_contain_text("За экраном:")
+    evidence(page,output,"ui02-eosinophil-offscreen")
+    page.locator("#field").focus()
+    page.keyboard.down("ArrowRight")
+    try:
+        expect(view).to_have_attribute("data-guide","",timeout=12000)
+    finally:
+        page.keyboard.up("ArrowRight")
+    check(page.evaluate("sim.state.player.x>300 && sim.state.parasite.health===100"),"approach does not apply action")
+    evidence(page,output,"ui02-eosinophil-visible")
+    page.locator("#reset").click()
+    expect(view).to_have_attribute("data-guide","гельминт")
+    page.locator("#cameraMode").select_option("overview")
+    expect(view).to_have_attribute("data-guide","")
+    report["checks"].append("UI02-offscreen-seven-roles")
+    report["checks"].append("UI02-arrival-overview")
+    print("PROOF UI02-GUIDE 7/7 roles; arrival and overview remove arrow; no action triggered",flush=True)
+
+
 def run(bundle, output):
     output.mkdir(parents=True, exist_ok=True)
     errors = []
@@ -643,6 +682,7 @@ def run(bundle, output):
         verify_lymphocyte_reset(page, groups, report)
         verify_return(page, groups, report)
         verify_catalog_camera(page, output, report)
+        verify_offscreen_guidance(page, output, report)
         browser.close()
     check(not errors, "browser errors: " + str(errors))
     report["total_loaded"] = sum(v["loaded"] for v in report["classes"].values())
