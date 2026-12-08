@@ -308,13 +308,21 @@
         "cell-types.js",
         "cell-catalog-data.js",
         "atlas/quiz.js",
-        "atlas/history.js"
+        "atlas/history.js",
+        "atlas/morphology.js"
       ]
     },
     "atlas/history.js": {
       "layer": "atlas",
       "exports": [
         "CellAtlasHistory"
+      ],
+      "deps": []
+    },
+    "atlas/morphology.js": {
+      "layer": "atlas",
+      "exports": [
+        "CellAtlasMorphology"
       ],
       "deps": []
     }

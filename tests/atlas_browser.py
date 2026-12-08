@@ -48,6 +48,24 @@ def question_answer(page, mode, lookup):
     return choices.filter(has_text=NAMES[row["cellType"]]), row["id"], row["cellType"]
 
 
+def verify_explanation(page, cell, wrong):
+    explanation = page.locator("#atlasExplanation")
+    expect(explanation).to_be_visible()
+    expect(page.locator("#atlasFeatures h3")).to_have_text(NAMES[cell])
+    expect(page.locator("#atlasFeatures dt")).to_have_count(4)
+    expect(explanation).to_contain_text("типичные признаки класса")
+    expect(explanation.locator("a")).to_have_count(2)
+    if wrong:
+        expect(page.locator("#atlasContrast")).to_be_visible()
+        expect(page.locator("#atlasContrast dt")).to_have_count(4)
+        assert (
+            page.locator("#atlasContrast h3").inner_text()
+            != "Вы выбрали: " + NAMES[cell]
+        )
+    else:
+        expect(page.locator("#atlasContrast")).to_be_hidden()
+
+
 def verify_mode(page, mode, lookup, output):
     page.locator("#atlasMode").select_option(mode)
     page.locator("#atlasRestart").click()
@@ -56,6 +74,9 @@ def verify_mode(page, mode, lookup, output):
     for i in range(10):
         expect(page.locator("#atlasProgress")).to_have_text(f"Вопрос {i + 1} / 10")
         expect(page.locator("#atlasNext")).to_be_disabled()
+        expect(page.locator("#atlasExplanation")).to_be_hidden()
+        expect(page.locator("#atlasFeatures")).to_be_empty()
+        expect(page.locator("#atlasContrast")).to_be_empty()
         correct, identifier, cell = question_answer(page, mode, lookup)
         assert identifier not in seen
         seen.add(identifier)
@@ -71,10 +92,12 @@ def verify_mode(page, mode, lookup, output):
             wrong.click()
             stats[cell][1] += 1
             expect(page.locator("#atlasFeedback")).to_contain_text("Неверно.")
+            verify_explanation(page, cell, True)
             page.screenshot(path=str(output / f"{mode}-feedback.png"), full_page=True)
         else:
             correct.click()
             expect(page.locator("#atlasFeedback")).to_contain_text("Верно.")
+            verify_explanation(page, cell, False)
         expect(page.locator("#atlasChoices button:disabled")).to_have_count(5)
         expect(page.locator("#atlasChoices .correct")).to_have_count(1)
         expect(
@@ -85,7 +108,12 @@ def verify_mode(page, mode, lookup, output):
         ).to_have_text(str(stats[cell][1]))
         page.locator("#atlasNext").click()
     expect(page.locator("#atlasPrompt")).to_have_text("Результат: 9 / 10")
+    expect(page.locator("#atlasExplanation")).to_be_hidden()
     assert all(v[0] == 2 for v in stats.values())
+    print(
+        f"PROOF ATLAS03-{mode.upper()} 10/10 explanations; hidden before next answer",
+        flush=True,
+    )
     print(
         f"PROOF ATLAS01-{mode.upper()} 10/10; 9 correct, 1 wrong; 5 balanced classes, no repeated targets",
         flush=True,
