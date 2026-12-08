@@ -48,7 +48,10 @@ test("history survives reload and isolates modes and catalog identities", () => 
   });
   assert.equal(h.summary(saved, "sprite", g).neutrophil.wrong, 0);
   assert.equal(h.summary(saved, "reverse", g).neutrophil.attempted, 0);
-  assert.equal(h.summary(h.open(storage, "b".repeat(64), g).history, "photo", g).neutrophil.attempted, 0);
+  assert.equal(
+    h.summary(h.open(storage, "b".repeat(64), g).history, "photo", g).neutrophil.attempted,
+    0,
+  );
 });
 test("review includes only pending specimens in selected mode and clears on success", () => {
   const g = groups();
@@ -93,7 +96,11 @@ test("weak training uses error rate but keeps all five classes", () => {
 test("corrupt and unknown history entries fail safely; blocked storage is nonfatal", () => {
   const g = groups();
   const storage = memory();
-  for (const raw of ["{", '{"schema":2}', JSON.stringify({ ...h.empty(identity), modes: { photo: [] } })]) {
+  for (const raw of [
+    "{",
+    '{"schema":2}',
+    JSON.stringify({ ...h.empty(identity), modes: { photo: [] } }),
+  ]) {
     storage.setItem(h.key(identity), raw);
     assert.equal(h.open(storage, identity, g).status, "invalid");
   }
