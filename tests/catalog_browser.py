@@ -42,7 +42,7 @@ def run(bundle,output):
                 expect(page.locator("#engulf")).to_be_hidden()
                 expect(page.locator("#auto")).to_be_hidden()
             elif cell=="basophil":
-                check(state["behavior"]=="basophil" and state["bacteria"]==0 and page.evaluate("sim.state.inflammation.released===false && sim.state.parasite===null && sim.state.inflammation===null"),"basophil behavior")
+                check(state["behavior"]=="basophil" and state["bacteria"]==0 and page.evaluate("sim.state.inflammation.released===false && sim.state.parasite===null"),"basophil behavior")
                 expect(page.locator("#histamine")).to_be_enabled()
                 expect(page.locator("#degranulate")).to_be_hidden()
                 expect(page.locator("#engulf")).to_be_hidden()
@@ -132,7 +132,7 @@ def run(bundle,output):
         print("PROOF GAME04-BASO 5/5; single activation; eight additional tracers; no phagocytosis",flush=True)
         # Return to the scenario, confirming class-specific reset and working movement.
         page.locator("#classSelect").select_option("neutrophil")
-        page.wait_for_function("sim.state.cellType==='neutrophil' && sim.state.bacteria.length===12 && sim.state.parasite===null")
+        page.wait_for_function("sim.state.cellType==='neutrophil' && sim.state.bacteria.length===12 && sim.state.parasite===null && sim.state.inflammation===null")
         expect(page.locator("#score")).to_have_text("0 / 12")
         expect(page.locator("#degranulate")).to_be_hidden()
         expect(page.locator("#histamine")).to_be_hidden()
