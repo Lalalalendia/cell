@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from tests.atlas_browser import read_catalog, NAMES
+from tools.catalog_profile import CATALOG_COUNT, PER_CLASS
 
 
 def verify_pair(page, row):
@@ -42,7 +43,7 @@ def verify_classes(page, rows, output):
         ):
             expect(page.locator("#" + field)).not_to_be_empty()
         group = [r for r in rows if r["cellType"] == cell]
-        expect(page.locator("#refSpecimen option")).to_have_count(20)
+        expect(page.locator("#refSpecimen option")).to_have_count(PER_CLASS)
         expect(page.locator("#refPrev")).to_be_disabled()
         for row in group:
             page.locator("#refSpecimen").select_option(row["id"])
@@ -54,8 +55,8 @@ def verify_classes(page, rows, output):
         page.locator("#refNext").click()
         verify_pair(page, group[-1])
         page.screenshot(path=str(output / (cell + ".png")), full_page=True)
-    assert len(visited) == 100
-    print("PROOF ATLAS04-PAIRS 100/100 pairs; 5/5 classes; 7/7 roles", flush=True)
+    assert len(visited) == CATALOG_COUNT
+    print(f"PROOF ATLAS04-PAIRS {CATALOG_COUNT}/{CATALOG_COUNT} pairs; 5/5 classes; 7/7 roles", flush=True)
 
 
 def verify_mobile(page, rows, output):
@@ -116,7 +117,7 @@ def run(bundle, output):
     (output / "report.json").write_text(
         json.dumps(
             {
-                "pairs": 100,
+                "pairs": CATALOG_COUNT,
                 "classes": 5,
                 "roles": 7,
                 "mobile": 320,
