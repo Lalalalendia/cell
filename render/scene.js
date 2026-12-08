@@ -21,19 +21,124 @@ const CellScene = {
       ctx.restore();
     }
   },
-  draw(app, t, profile) {
-    const { canvas, ctx, sim, sprite, cameraMode, viewInfo, narrowView, backdrops } = app,
-      s = sim.state,
-      p = s.player;
-    const v = (app.viewCamera = CellCamera.view(cameraMode.value, narrowView.matches, p));
+  nearest(p, candidates) {
+    return candidates.reduce(
+      (best, t) =>
+        !best || Math.hypot(t.x - p.x, t.y - p.y) < Math.hypot(best.x - p.x, best.y - p.y)
+          ? t
+          : best,
+      null,
+    );
+  },
+  nearestPathPoint(p, points) {
+    const projections = [];
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1],
+        b = points[i],
+        dx = b.x - a.x,
+        dy = b.y - a.y;
+      const t = Math.max(
+        0,
+        Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)),
+      );
+      projections.push({ x: a.x + dx * t, y: a.y + dy * t });
+    }
+    return this.nearest(p, projections);
+  },
+  migrationGoal(s) {
+    const m = s.migration;
+    if (m.stage === "blood")
+      return { target: { x: m.gateX, y: m.wall - s.player.r }, label: "участок эндотелия" };
+    if (m.stage === "tissue")
+      return { target: m.signal, label: "тканевый сигнал", radius: m.signal.r };
+    if (m.stage === "macrophage")
+      return { target: this.nearest(s.player, m.debris), label: "клеточные остатки", radius: 12 };
+    return null;
+  },
+  lymphGoal(s, v) {
+    const ly = s.lymph;
+    if (ly.role === "b")
+      return ly.stage === "activation"
+        ? { target: ly.activation, label: "зона активации", radius: ly.activation.r }
+        : null;
+    // All candidate cells are eligible for guidance; never use their recognition markers.
+    const offscreen = ly.targets.filter(
+      (t) => !t.apoptotic && CellCamera.edgeMarker(v, s.player, t, t.r),
+    );
+    const target = this.nearest(s.player, offscreen);
+    return target ? { target, label: "клетки для проверки", radius: target.r } : null;
+  },
+  goal(s, v) {
+    if (s.done || !v.close) return null;
+    if (s.lymph) return this.lymphGoal(s, v);
+    if (s.migration) return this.migrationGoal(s);
+    if (s.inflammation)
+      return s.inflammation.released
+        ? null
+        : {
+            target: s.inflammation.allergen,
+            label: "аллерген",
+            radius: s.inflammation.allergen.radius,
+          };
+    if (s.parasite)
+      return {
+        target: this.nearestPathPoint(s.player, s.parasite.points),
+        label: "гельминт",
+        radius: s.parasite.radius,
+      };
+    return { target: this.nearest(s.player, s.bacteria), label: "бактерия", radius: 8 };
+  },
+  guide(s, v) {
+    const goal = this.goal(s, v);
+    if (!goal) return null;
+    const marker = CellCamera.edgeMarker(v, s.player, goal.target, goal.radius);
+    return marker ? { ...marker, label: goal.label } : null;
+  },
+  drawGuide(ctx, marker) {
+    ctx.save();
+    ctx.translate(marker.x, marker.y);
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.fillStyle = "#101d24ee";
+    ctx.fill();
+    ctx.strokeStyle = "#f4d28a";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.rotate(marker.angle);
+    ctx.beginPath();
+    ctx.moveTo(15, 0);
+    ctx.lineTo(-8, -11);
+    ctx.lineTo(-4, 0);
+    ctx.lineTo(-8, 11);
+    ctx.closePath();
+    ctx.fillStyle = "#f4d28a";
+    ctx.fill();
+    ctx.restore();
+  },
+  prepareView(app) {
+    const { canvas, sim, cameraMode, viewInfo, narrowView } = app,
+      s = sim.state;
+    const v = (app.viewCamera = CellCamera.view(cameraMode.value, narrowView.matches, s.player));
     if (canvas.width !== v.width || canvas.height !== v.height) {
       canvas.width = v.width;
       canvas.height = v.height;
     }
-    const info = v.close
-      ? "Крупный план · камера следует за клеткой"
-      : "Всё поле · исходный масштаб";
+    const guide = this.guide(s, v);
+    const info = guide
+      ? "За экраном: " + guide.label
+      : v.close
+        ? "Крупный план · камера следует за клеткой"
+        : "Всё поле · исходный масштаб";
+    const guideLabel = guide?.label || "";
+    if (viewInfo.dataset.guide !== guideLabel) viewInfo.dataset.guide = guideLabel;
     if (viewInfo.textContent !== info) viewInfo.textContent = info;
+    return { v, guide };
+  },
+  draw(app, t, profile) {
+    const { canvas, ctx, sim, sprite, backdrops } = app,
+      s = sim.state,
+      p = s.player;
+    const { v, guide } = this.prepareView(app);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
@@ -54,6 +159,7 @@ const CellScene = {
     }
     CellRenderPlayer.draw(ctx, s, sim, sprite, t, profile);
     ctx.restore();
+    if (guide) this.drawGuide(ctx, guide);
     if (s.done && !s.inflammation && !s.migration && !s.lymph) this.drawComplete(ctx, canvas, s);
   },
   drawComplete(ctx, canvas, s) {

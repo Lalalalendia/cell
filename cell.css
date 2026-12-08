@@ -275,6 +275,7 @@ details p {
   #viewInfo {
     flex: 0 1 43%;
     font-size: 11px;
+    min-height: 3em;
   }
   #cameraMode {
     font-size: 12px;
