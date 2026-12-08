@@ -55,7 +55,8 @@
       "exports": [],
       "deps": [
         "tools/build_models.py",
-        "tools/build_catalog.py"
+        "tools/build_catalog.py",
+        "tools/catalog_profile.py"
       ]
     },
     "cell-loader.js": {
@@ -273,7 +274,8 @@
       "layer": "tool",
       "exports": [],
       "deps": [
-        "tools/build_models.py"
+        "tools/build_models.py",
+        "tools/catalog_profile.py"
       ]
     },
     "atlas.html": {
@@ -352,6 +354,19 @@
         "cell-catalog-data.js",
         "atlas/quiz.js",
         "atlas/morphology.js"
+      ]
+    },
+    "tools/catalog_profile.py": {
+      "layer": "tool",
+      "exports": [],
+      "deps": []
+    },
+    "tools/review_catalog.py": {
+      "layer": "tool",
+      "exports": [],
+      "deps": [
+        "tools/build_models.py",
+        "tools/catalog_profile.py"
       ]
     }
   }

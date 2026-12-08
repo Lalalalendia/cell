@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from tests.browser_smoke import OBSERVE, evidence, check
+from tools.catalog_profile import CATALOG_COUNT, PER_CLASS
 
 
 def move(page, x, y):
@@ -116,19 +117,25 @@ def verify_lazy_start(page, report):
     check(count == 1, "only selected starter texture loaded")
     check(
         page.evaluate(
-            "runtimeCatalog.count===100 && Object.values(runtimeCatalog.groups).flat().every(s=>!('dataUrl' in s) && s.spritePath.endsWith('.png'))"
+            "count=>runtimeCatalog.count===count && Object.values(runtimeCatalog.groups).flat().every(s=>!('dataUrl' in s) && s.spritePath.endsWith('.png'))",
+            CATALOG_COUNT,
         ),
         "metadata-only manifest",
     )
     report["model_urls_at_boot"] = count
-    print("PROOF DATA03-LAZY 1/100 starter images; metadata only", flush=True)
+    print(
+        f"PROOF DATA03-LAZY 1/{CATALOG_COUNT} starter images; metadata only", flush=True
+    )
 
 
 def verify_catalog(page, output, report):
-    expect(page.locator("#catalogStatus")).to_contain_text("100 моделей")
+    expect(page.locator("#catalogStatus")).to_contain_text(f"{CATALOG_COUNT} моделей")
     page.wait_for_function("activeSpecimen!==null && window.__cellDraw.count>0")
     check(
-        page.evaluate("runtimeCatalog.count===100 && runtimeCatalog.perClass===20"),
+        page.evaluate(
+            "([count,per])=>runtimeCatalog.count===count && runtimeCatalog.perClass===per",
+            [CATALOG_COUNT, PER_CLASS],
+        ),
         "runtime class counts",
     )
     groups = page.evaluate(
@@ -161,7 +168,7 @@ def verify_catalog(page, output, report):
             "state": state,
             "draw": frame["draw"],
         }
-        print("PROOF GAME02-CLASS " + cell + " 20/20", flush=True)
+        print(f"PROOF GAME02-CLASS {cell} {PER_CLASS}/{PER_CLASS}", flush=True)
     return groups
 
 
@@ -676,8 +683,14 @@ def run(bundle, output):
         report["unique_model_urls"] = page.evaluate(
             "new Set(window.__modelRequests).size"
         )
-        check(report["unique_model_urls"] == 100, "100 distinct local model URLs")
-        print("PROOF DATA03-PNG 100/100 distinct local URLs", flush=True)
+        check(
+            report["unique_model_urls"] == CATALOG_COUNT,
+            "all distinct local model URLs",
+        )
+        print(
+            f"PROOF DATA03-PNG {CATALOG_COUNT}/{CATALOG_COUNT} distinct local URLs",
+            flush=True,
+        )
         verify_eosinophil(page, output, groups, report)
         verify_basophil(page, output, groups, report)
         verify_monocyte_migration(page, output, report)
@@ -692,11 +705,14 @@ def run(bundle, output):
         browser.close()
     check(not errors, "browser errors: " + str(errors))
     report["total_loaded"] = sum(v["loaded"] for v in report["classes"].values())
-    check(report["total_loaded"] == 100, "all 100 real specimens")
+    check(report["total_loaded"] == CATALOG_COUNT, "all real specimens")
     (output / "report.json").write_text(
         json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8"
     )
-    print("PROOF GAME02-ALL 100/100; 5/5 classes; zero browser errors", flush=True)
+    print(
+        f"PROOF GAME02-ALL {CATALOG_COUNT}/{CATALOG_COUNT}; 5/5 classes; zero browser errors",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

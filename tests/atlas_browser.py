@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from tools.catalog_profile import BASELINE_SHA, CATALOG_COUNT
 
 NAMES = {
     "neutrophil": "Нейтрофил",
@@ -19,7 +20,7 @@ def read_catalog(bundle):
     raw = (bundle / "cell-catalog-data.js").read_text(encoding="utf-8")
     data = json.loads(raw.split(" = ", 1)[1].strip().rstrip(";"))
     rows = data["samples"]
-    assert len(rows) == 100
+    assert len(rows) == CATALOG_COUNT
     for s in rows:
         photo = bundle / s["photoPath"]
         assert hashlib.sha256(photo.read_bytes()).hexdigest() == s["photoSha256"]
@@ -220,6 +221,55 @@ def verify_blocked_storage(browser, bundle, lookup, output):
     )
 
 
+def verify_catalog_upgrade(browser, bundle, rows):
+    page = browser.new_page(viewport={"width": 1280, "height": 900})
+    previous = {
+        "schema": 1,
+        "catalogId": BASELINE_SHA,
+        "modes": {
+            "photo": {
+                rows[0]["photoSha256"]: {"attempted": 1, "wrong": 1, "pending": True}
+            },
+            "sprite": {},
+            "reverse": {},
+        },
+    }
+    page.add_init_script(
+        "const key = "
+        + json.dumps("cell.atlas.history.v1:" + BASELINE_SHA)
+        + "; if (!localStorage.getItem(key)) localStorage.setItem(key,"
+        + json.dumps(json.dumps(previous))
+        + ");"
+    )
+    page.goto((bundle / "atlas.html").resolve().as_uri())
+    expect(page.locator("#atlasStorage")).to_have_attribute("data-state", "migrated")
+    assert history_total(page, 2) == 1
+    assert history_total(page, 4) == 1
+    page.locator("#atlasTraining").select_option("review")
+    expect(page.locator("#atlasProgress")).to_have_text("Вопрос 1 / 1")
+    assert page.locator("#atlasImage").get_attribute("src") == rows[0]["photoPath"]
+    correct, _, _ = question_answer(page, "photo", {r["photoPath"]: r for r in rows})
+    correct.click()
+    assert history_total(page, 2) == 2
+    assert history_total(page, 4) == 0
+    page.reload()
+    expect(page.locator("#atlasStorage")).to_have_attribute("data-state", "ready")
+    assert history_total(page, 2) == 2
+    assert history_total(page, 4) == 0
+    assert (
+        page.evaluate(
+            "(key)=>JSON.parse(localStorage.getItem(key))",
+            "cell.atlas.history.v1:" + BASELINE_SHA,
+        )
+        == previous
+    )
+    page.close()
+    print(
+        "PROOF MODEL03-HISTORY compatible history copied once; old history intact; review corrected",
+        flush=True,
+    )
+
+
 def run(bundle, output):
     output.mkdir(parents=True, exist_ok=True)
     rows = read_catalog(bundle)
@@ -250,15 +300,16 @@ def run(bundle, output):
             """async paths=>{const images=paths.map(src=>{const i=new Image();i.src=src;return i;});await Promise.all(images.map(i=>i.decode()));return images.filter(i=>i.naturalWidth>0).length;}""",
             [s["photoPath"] for s in rows],
         )
-        assert loaded == 100
+        assert loaded == CATALOG_COUNT
         print(
-            "PROOF ATLAS01-PHOTOS 100/100 hashes and actual Chromium decode; mobile 320px",
+            f"PROOF ATLAS01-PHOTOS {CATALOG_COUNT}/{CATALOG_COUNT} hashes and actual Chromium decode; mobile 320px",
             flush=True,
         )
         page.set_viewport_size({"width": 1280, "height": 900})
         weak = verify_history(page, lookup, output)
         report["weak_training"] = verify_weak_training(page, lookup, weak, output)
         verify_blocked_storage(browser, bundle, lookup, output)
+        verify_catalog_upgrade(browser, bundle, rows)
         browser.close()
     assert not errors, errors
     (output / "report.json").write_text(

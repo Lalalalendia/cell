@@ -10,6 +10,7 @@ import tempfile
 from PIL import Image
 from tools.build_catalog import CLASSES
 from tools.build_models import file_sha256
+from tools.catalog_profile import compatible_history
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -174,6 +175,9 @@ def write_bundle(source, output, root, data, records):
         "sourceCatalogSha256": file_sha256(source / "catalog.json"),
         "expertReview": "pending",
     }
+    previous = compatible_history(data["samples"], payload["sourceCatalogSha256"])
+    if previous:
+        payload["compatibleHistoryCatalog"] = previous
     (output / "cell-catalog-data.js").write_text(
         "globalThis.CELL_CATALOG = "
         + json.dumps(payload, ensure_ascii=True, separators=(",", ":"))
@@ -183,7 +187,7 @@ def write_bundle(source, output, root, data, records):
     shutil.copyfile(source / "ATTRIBUTION.txt", output / "ATTRIBUTION.txt")
     shutil.copyfile(source / "catalog.json", output / "SOURCE_CATALOG.json")
     (output / "README.txt").write_text(
-        "CELL: extract all files to one directory and open index.html in Chromium or another modern browser. No server, internet or installation required. Keep assets/models with the game. Images are loaded from local PNG files only as selected. Five classes and seven educational roles. Generic lymphocyte photographs are not subtype-identified. Camera Auto follows the cell on narrow screens; select overview to navigate the whole field. SOURCE_CATALOG.json refers to the full MODEL-02 data artifact; the atlas uses the original source photos, and masks remain in the full model artifact. Open atlas.html for identification exercises and reference.html for the class reference. Expert morphology review pending. See ATTRIBUTION.txt.\n",
+        "CELL: extract all files to one directory and open index.html in Chromium or another modern browser. No server, internet or installation required. Keep assets/models with the game. Images are loaded from local PNG files only as selected. Five classes and seven educational roles. Generic lymphocyte photographs are not subtype-identified. Camera Auto follows the cell on narrow screens; select overview to navigate the whole field. SOURCE_CATALOG.json refers to the full model catalog artifact; the atlas uses the original source photos, and masks remain in the full model artifact. Open atlas.html for identification exercises and reference.html for the class reference. Expert morphology review pending. See ATTRIBUTION.txt.\n",
         encoding="utf-8",
     )
     return payload["sourceCatalogSha256"]

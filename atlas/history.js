@@ -53,7 +53,7 @@ const CellAtlasHistory = {
     }
     return history;
   },
-  open(storage, catalogId, groups) {
+  open(storage, catalogId, groups, previous = null) {
     const history = this.empty(catalogId);
     if (!storage) return { history, status: "unavailable" };
     let raw;
@@ -63,10 +63,19 @@ const CellAtlasHistory = {
       return { history, status: "unavailable" };
     }
     try {
+      if (raw === null && previous && previous !== catalogId)
+        return this.migrate(storage, catalogId, groups, previous, history);
       return { history: this.decode(raw, catalogId, groups), status: "ready" };
     } catch {
       return { history, status: "invalid" };
     }
+  },
+  migrate(storage, catalogId, groups, previous, empty) {
+    const raw = storage.getItem(this.key(previous));
+    if (raw === null) return { history: empty, status: "ready" };
+    const history = this.decode(raw, previous, groups);
+    history.catalogId = catalogId;
+    return { history, status: this.save(storage, history) ? "migrated" : "unavailable" };
   },
   save(storage, history) {
     try {

@@ -24,7 +24,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: /tmp/cell-prepared
-          key: cell-models-v1-${{ runner.os }}-${{ runner.arch }}-pillow11.3.0-2a1730ce3a772e34bd1089b1aec44597e75b94ab0d26fbe697cb1189a9155090-5061872d1eaef209231895aac66a1af2a201019755ce9d64d9bcb80408f128cd-${{ hashFiles('tools/build_models.py', 'tools/build_catalog.py', 'tools/ci_models.py') }}
+          key: cell-models-v2-${{ runner.os }}-${{ runner.arch }}-pillow11.3.0-2a1730ce3a772e34bd1089b1aec44597e75b94ab0d26fbe697cb1189a9155090-5061872d1eaef209231895aac66a1af2a201019755ce9d64d9bcb80408f128cd-${{ hashFiles('tools/build_models.py', 'tools/build_catalog.py', 'tools/ci_models.py', 'tools/catalog_profile.py') }}
       - name: Fetch and verify source snapshot once
         if: steps.models.outputs.cache-hit != 'true'
         run: |
@@ -37,7 +37,7 @@ jobs:
         if: steps.models.outputs.cache-hit != 'true'
         run: |
           python -m tools.build_models /tmp/cell-data/pbcseg_final_v1.tar /tmp/cell-data/attributes.csv /tmp/cell-prepared/sample --limit 3
-          python -m tools.build_catalog /tmp/cell-data/pbcseg_final_v1.tar /tmp/cell-data/attributes.csv /tmp/cell-prepared/catalog --per-class 20
+          python -m tools.build_catalog /tmp/cell-data/pbcseg_final_v1.tar /tmp/cell-data/attributes.csv /tmp/cell-prepared/catalog --per-class "$(python -c 'from tools.catalog_profile import PER_CLASS; print(PER_CLASS)')"
           python -m tools.ci_models /tmp/cell-prepared seal
       - name: Verify warm cache without rebuilding
         if: steps.models.outputs.cache-hit == 'true'
@@ -55,10 +55,14 @@ jobs:
           path: /tmp/cell-prepared/sample/
           if-no-files-found: error
           retention-days: 30
+      - name: Prepare human review queue without modifying sealed cache
+        run: |
+          cp -a /tmp/cell-prepared/catalog /tmp/cell-model03-catalog
+          python -m tools.review_catalog /tmp/cell-model03-catalog
       - uses: actions/upload-artifact@v4
         with:
-          name: cell-model02-catalog
-          path: /tmp/cell-prepared/catalog/
+          name: cell-model03-catalog
+          path: /tmp/cell-model03-catalog/
           if-no-files-found: error
           retention-days: 30
       - name: Package offline game and check data budgets

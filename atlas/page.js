@@ -28,7 +28,12 @@ const CellAtlasPage = {
       } catch {
         app.storage = null;
       }
-      app.progress = CellAtlasHistory.open(app.storage, app.catalogId, app.catalog.groups);
+      app.progress = CellAtlasHistory.open(
+        app.storage,
+        app.catalogId,
+        app.catalog.groups,
+        globalThis.CELL_CATALOG.compatibleHistoryCatalog,
+      );
       app.atlasTraining.addEventListener("change", () => this.restart(app));
       app.atlasHistoryReset.addEventListener("click", () => this.resetHistory(app));
       app.atlasMode.addEventListener("change", () => this.restart(app));
@@ -107,6 +112,7 @@ const CellAtlasPage = {
     const messages = {
       ready: "Локальное хранилище доступно. История сохраняется после ответа.",
       saved: "История сохранена в этом браузере.",
+      migrated: "История прежнего каталога перенесена в расширенный каталог.",
       invalid: "История повреждена или несовместима; начата новая.",
       unavailable: "Сохранение недоступно. История действует только до закрытия страницы.",
     };
