@@ -5,6 +5,7 @@ on:
       - 'tools/build_models.py'
       - 'index.html'
       - 'cell-raster.js'
+      - 'cell-camera.js'
       - 'cell-types.js'
       - 'cell-catalog-data.js'
       - 'tests/browser_smoke.py'

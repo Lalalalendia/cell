@@ -10,6 +10,8 @@ on:
       - 'cell-types.js'
       - 'cell-catalog-data.js'
       - 'cell-raster.js'
+      - 'cell-camera.js'
+      - 'tests/browser_smoke.py'
       - 'tools/build_models.py'
       - 'tests/test_catalog.py'
       - '.github/workflows/model-catalog.yml'
