@@ -1,7 +1,14 @@
 import ast
 import unittest
+from unittest.mock import patch
 
-from tools.architecture.check import graph_findings, limit, source_findings
+from tools.architecture.check import (
+    apply_source_rules,
+    graph_findings,
+    limit,
+    source_findings,
+    verify_legacy,
+)
 from tools.architecture.graph import find_cycle, inspect_graph
 from tools.architecture.metrics import complexity
 
@@ -94,3 +101,54 @@ class ArchitectureTests(unittest.TestCase):
         )
         self.assertEqual(len(warnings), 1)
         self.assertEqual(len(errors), 1)
+
+    def test_legacy_ratchet_only_allows_removing_exceptions(self):
+        old = {"bootstrapBase": "base", "files": {"old.js": "old-hash"}}
+        with patch("tools.architecture.check.prior_legacy", return_value=old):
+            verify_legacy({"bootstrapBase": "base", "files": {}}, "head")
+            for files in (
+                {"old.js": "changed-hash"},
+                {"old.js": "old-hash", "new.js": "new-hash"},
+            ):
+                with self.assertRaisesRegex(ValueError, "new or expanded"):
+                    verify_legacy({"bootstrapBase": "base", "files": files}, "head")
+
+    def test_frozen_exception_does_not_cover_changed_source(self):
+        policy = {
+            "productionLines": [400, 600],
+            "testLines": [800, 1000],
+            "functionLines": [60, 100],
+            "complexity": [10, 20],
+        }
+        m = {"lines": 601, "formatted": True, "functions": []}
+        legacy = {"files": {"old.js": "old-hash"}}
+        with patch("tools.architecture.check.git", return_value="old-hash"):
+            _, errors, debt, _ = apply_source_rules(
+                {"old.js": m}, policy, legacy, False
+            )
+            self.assertFalse(errors)
+            self.assertIn("old.js", debt)
+        with patch("tools.architecture.check.git", return_value="changed-hash"):
+            _, errors, debt, _ = apply_source_rules(
+                {"old.js": m}, policy, legacy, False
+            )
+            self.assertTrue(errors)
+            self.assertFalse(debt)
+
+    def test_full_graph_rejects_cycle(self):
+        registry = {
+            "a.js": entry(deps=["b.js"]),
+            "b.js": entry(deps=["a.js"]),
+        }
+        metrics = {
+            "a.js": metric(imports=["./b.js"]),
+            "b.js": metric(imports=["./a.js"]),
+        }
+        with self.assertRaisesRegex(ValueError, "dependency cycle"):
+            inspect_graph(registry, metrics)
+
+    def test_unregistered_python_local_import_rejected(self):
+        registry = {"tools/a.py": entry("tool")}
+        metrics = {"tools/a.py": metric(imports=["tools.architecture.check"])}
+        with self.assertRaisesRegex(ValueError, "unresolved or unregistered"):
+            inspect_graph(registry, metrics)
