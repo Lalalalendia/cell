@@ -137,7 +137,7 @@ def make_sheets(output, samples):
                 else:tile.paste(image,at)
                 sheet.paste(tile,(x+9+j*90,y+27))
             draw.text((x+9,y+126),"photo          mask          sprite",fill="#26313b",font=font)
-            draw.text((x+9,y+143),f"N/C area: {s['nucleus_area_fraction']:.2f} | {s['cell_pixels']} px",fill="#505b65",font=font)
+            draw.text((x+9,y+143),f"Nucleus/cell: {s['nucleus_area_fraction']:.2f} | {s['cell_pixels']} px",fill="#505b65",font=font)
         sheet.save(dest/(cell_type+".png"))
 
 def build_catalog(archive, attributes, output, per_class=20):
