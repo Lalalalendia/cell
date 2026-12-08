@@ -5,8 +5,15 @@ const prettier = require("prettier");
 
 const FUNCTION = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
 const DECISION = new Set([
-  "IfStatement", "ConditionalExpression", "ForStatement", "ForInStatement", "ForOfStatement",
-  "WhileStatement", "DoWhileStatement", "CatchClause", "LogicalExpression",
+  "IfStatement",
+  "ConditionalExpression",
+  "ForStatement",
+  "ForInStatement",
+  "ForOfStatement",
+  "WhileStatement",
+  "DoWhileStatement",
+  "CatchClause",
+  "LogicalExpression",
 ]);
 
 function walk(node, visit) {
@@ -53,13 +60,28 @@ function scanNode(node, result, offset) {
     });
   }
   if (node.type === "Identifier") result.refs.add(node.name);
-  if (node.type === "MemberExpression" && node.computed && typeof node.property.value === "string") {
+  if (
+    node.type === "MemberExpression" &&
+    node.computed &&
+    typeof node.property.value === "string"
+  ) {
     result.refs.add(node.property.value);
   }
-  if (["ImportDeclaration", "ExportNamedDeclaration", "ExportAllDeclaration", "ImportExpression"].includes(node.type)) {
+  if (
+    [
+      "ImportDeclaration",
+      "ExportNamedDeclaration",
+      "ExportAllDeclaration",
+      "ImportExpression",
+    ].includes(node.type)
+  ) {
     literalImport(node.source, result);
   }
-  if (node.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === "require") {
+  if (
+    node.type === "CallExpression" &&
+    node.callee.type === "Identifier" &&
+    node.callee.name === "require"
+  ) {
     literalImport(node.arguments[0], result);
   }
 }
@@ -70,7 +92,8 @@ function scanHtml(source, result) {
     if (src) {
       result.imports.add("./" + src[1].replace(/^\.\//, ""));
     } else if (match[2].trim()) {
-      const offset = source.slice(0, match.index + match[0].indexOf(">") + 1).split("\n").length - 1;
+      const offset =
+        source.slice(0, match.index + match[0].indexOf(">") + 1).split("\n").length - 1;
       walk(parse(match[2]), (node) => scanNode(node, result, offset));
     }
   }
