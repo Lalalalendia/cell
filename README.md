@@ -87,3 +87,7 @@ All five catalog classes now have a scenario. The 20 WBCAtt+ lymphocyte images a
 ## UI-01: responsive interface and camera
 
 Camera modes: Auto (desktop overview, close-up on viewports <=600 CSS px), Whole field, Close-up. Narrow close-up uses a 540×600 backing canvas and a 1.8× world transform, showing a 300×333.33 world-unit viewport centered on the player and clamped at edges. Compared with 960×540 overview at the same CSS width, the same cell's on-screen diameter increases 3.2×. Pointer coordinates invert the displayed transform; resize/rotation and view changes preserve the scenario. Overview is available to find off-screen targets. Camera changes do not change simulation geometry, collisions or speed. The background uses a separate deterministic pseudo-random seed (decorative cells only). Compact selectors and controls stay near the field; detailed facts and attribution are below the field. Role/subtype and schematic-model warnings remain visible. Six camera unit tests, four additional Chromium UI checks and two packaged catalog checks. Full prior scenario regression retained. No clinical validation or deployment.
+
+## ARCH-01: repository rules
+
+See [architecture policy](docs/architecture.md). Source metrics use pinned formatters and AST, explicit module registry and frozen legacy blob exceptions. The existing CELL CI enforces them. Architecture-only package; existing scenarios and model generation unchanged.

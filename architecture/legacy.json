@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "bootstrapBase": "dd5b71805d7d7fd0267509602901bddbb40b14e7",
+  "files": {
+    "cell-camera.js": "1c7ce0b461bce73e6b8d04a3e18d7d6228dac25a",
+    "cell-raster.js": "cc9462586886ae97af8426ad9325bc47510e45e7",
+    "cell-types.js": "c04649f232f8390910f87866a22737cba299578f",
+    "index.html": "a0d84b38eb7af672050e8b8900ca817bee6baf13",
+    "tests/browser_smoke.py": "7aabf8db0e20cbae4994eac7fc79048295760258",
+    "tests/camera.test.cjs": "aeecafb6bb720b9eb8e29ec7ca2b59ac7169556e",
+    "tests/catalog_browser.py": "9cd610552165e37d0bcdc45299fefe28420d19ab",
+    "tests/cell-types.test.cjs": "26310cadaab3d1c237a9cb5abf8be2f60ea70d6c",
+    "tests/raster.test.cjs": "d3e04c3f03da1c38be1474a5bb143ba85a5fe04b",
+    "tests/simulation.test.cjs": "04b7aaeef5fca0316ca6fb8617e1a21e2730b04b",
+    "tests/test_build_models.py": "3c0eb66a7bafb19d654c971302bd16ac336c33b4",
+    "tests/test_catalog.py": "cc5e4bd7d63bac67241a316bab964e4ad7b3c28a",
+    "tests/test_pack_game.py": "e53227dc49f7cd5b5e75287f719f895d0d26d10b",
+    "tools/build_catalog.py": "1da98bd9f93eb6d9facc461e1256aa3609546ba5",
+    "tools/build_models.py": "09a87304a01c1f0856a77505b15bbce7a3c3e6c9",
+    "tools/pack_game.py": "0050a5a18c18baa00feec06c9d9829cdfa113cd1"
+  }
+}

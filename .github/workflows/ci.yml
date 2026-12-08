@@ -2,17 +2,38 @@ name: CELL CI
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   simulation:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install pinned architecture dev tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cell-arch" --no-save --ignore-scripts --no-audit --no-fund prettier@3.6.2 acorn@8.15.0
+          echo "NODE_PATH=$RUNNER_TEMP/cell-arch/node_modules" >> "$GITHUB_ENV"
       - run: node --test tests/*.test.cjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install Pillow==11.3.0
+      - run: python -m pip install Pillow==11.3.0 ruff==0.11.13
       - run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Repository rules
+        env:
+          CELL_ARCH_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python -m tools.architecture.check --proposals --report "$RUNNER_TEMP/cell-architecture.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cell-architecture-report
+          path: ${{ runner.temp }}/cell-architecture.json
+          if-no-files-found: warn
+          retention-days: 30
