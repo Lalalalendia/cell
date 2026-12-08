@@ -4,19 +4,70 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CELL — клетки крови</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#111b23;color:#edf3f4;font:16px system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:26px;margin:0}small,.hint{color:#afc4cd}#hud{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:15px 0}.stat{background:#1d2c36;border:1px solid #334752;border-radius:10px;padding:10px 14px}canvas{display:block;width:100%;height:auto;background:#26383c;border:1px solid #456063;border-radius:14px;touch-action:none}button{background:#25424a;border:1px solid #59737b;color:#fff;padding:12px 17px;border-radius:9px;font:inherit;cursor:pointer}button:focus-visible{outline:2px solid #9de7ba}button[aria-pressed=true]{background:#356e59}#controls{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0}#status{min-height:1.5em;color:#d0ebc8}p{line-height:1.5}.hint{font-size:14px}details{margin-top:16px}summary{cursor:pointer}progress{width:120px;max-width:100%;accent-color:#8ecf9e}#appearance input{max-width:100%;font:inherit}#appearance label{overflow-wrap:anywhere}#appearance button{margin:6px 0}#field:focus-visible{outline:2px solid #9de7ba;outline-offset:3px}.stat{max-width:100%;min-width:0}#spriteStatus{overflow-wrap:anywhere}[hidden]{display:none!important}#catalogPanel{margin-top:14px}#catalogPanel label{display:block;margin:6px 0}#catalogPanel select{background:#263b45;color:#edf3f4;font:inherit;max-width:100%;padding:7px;border:1px solid #59737b;border-radius:6px}#classFacts{margin:8px 0}#spriteStatus{display:block;margin:8px 0}a{color:#a7d8ed}@media(max-width:480px){main{padding:14px}#appearance label,#appearance input,#spriteStatus{display:block}#hud{gap:8px}#controls{gap:8px}}
+:root{color-scheme:dark;--panel:#192832;--edge:#354b55;--muted:#a9c1cb;--ink:#edf4f5;--accent:#a9d8bd}
+*{box-sizing:border-box}body{margin:0;background:#101a22;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{width:min(100%,1120px);margin:auto;padding:16px 20px 30px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(20px,3vw,27px);line-height:1.2;margin:0}small,.hint{color:var(--muted);font-size:13px}
+p{margin:8px 0;line-height:1.45}a{color:#a7d8ed}
+.stat{background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:8px 12px;max-width:100%;min-width:0}
+#catalogPanel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:9px 10px}
+#catalogPanel label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;color:var(--muted)}
+#catalogPanel select,#cameraMode{width:100%;min-width:0;max-width:100%;background:#213743;color:var(--ink);font:inherit;border:1px solid #58737f;border-radius:6px;min-height:36px;padding:4px 7px}
+#catalogPanel .note{grid-column:1/-1;margin:0;font-size:12px}
+#hud{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin:10px 0 7px}
+#hud .stat{flex:1 1 auto;padding:7px 10px;font-size:13px}
+#hud .stat:last-child{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+progress{width:96px;max-width:100%;accent-color:var(--accent)}
+#viewBar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 8px;color:var(--muted);font-size:12px}
+#viewBar label{display:flex;align-items:center;gap:6px;flex:0 1 270px;min-width:0}
+#cameraMode{min-width:96px;width:auto;flex:1}
+#viewInfo{text-align:right}
+#field{display:block;width:100%;height:auto;background:#26383c;border:0;border-radius:10px;outline:1px solid #49636a;touch-action:none}
+#field:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid #a9e3bd;outline-offset:2px}
+button{background:#213742;border:1px solid #58737f;color:var(--ink);padding:10px 14px;border-radius:7px;font:inherit;cursor:pointer;min-height:44px}
+button[aria-pressed=true]{background:#356e59}button:disabled{opacity:.55;cursor:default}
+#controls{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#controls button:not(#reset):not(#auto){background:#416455;border-color:#789f88;font-weight:600;flex:1 1 220px}
+#controls button:not(#reset):not(#auto):disabled{background:#273c44}
+#status{min-height:1.5em;color:#d0ebc8;margin:6px 0 10px}
+#movementHelp{margin:4px 0 12px}
+#appearance input{max-width:100%;font:inherit}#appearance label{overflow-wrap:anywhere}#appearance button{margin:6px 0;min-height:36px}
+#spriteStatus,#catalogStatus{overflow-wrap:anywhere}#classFacts{margin:8px 0}
+details{margin-top:12px;padding:10px 12px;border:1px solid var(--edge);border-radius:8px;background:var(--panel)}
+summary{cursor:pointer;font-weight:600}details p{font-size:13px;color:var(--muted)}
+[hidden]{display:none!important}
+@media(min-width:601px){#catalogPanel:has(#lymphRolePanel[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ main{padding:10px 10px 24px}header{margin-bottom:8px}header small{font-size:11px}
+ #catalogPanel{grid-template-columns:repeat(2,minmax(0,1fr));padding:6px 8px;gap:6px}
+ #lymphRolePanel{grid-column:1/-1}#catalogPanel select{min-height:34px;font-size:13px}
+ #hud{gap:5px;margin:7px 0 5px}#hud .stat{font-size:12px;padding:5px 7px}
+ #hud .stat:last-child{flex-basis:100%;justify-content:space-between}
+ #viewBar{margin:5px 0 7px;gap:6px}#viewBar label{flex:1 1 180px}#viewInfo{flex:0 1 43%;font-size:11px}
+ #cameraMode{font-size:12px;min-height:32px}
+ #controls{gap:6px;margin:8px 0}#controls button{font-size:13px;padding:9px 10px;min-height:44px}
+ #controls button:not(#reset):not(#auto){flex-basis:100%}#reset,#auto{flex:1 1 100px}
+ #status{font-size:13px}#appearance label,#appearance input{display:block}
+ #appearance,.hint,details p{font-size:12px}
+}
 </style></head>
 <body><main>
-<header><h1>CELL / <span id="activeClass">Нейтрофил</span></h1><small>Прототип 0.7 · функции клеток</small></header>
-<section id="catalogPanel" class="stat"><label>Тип клетки <select id="classSelect" disabled><option value="neutrophil">Нейтрофил</option></select></label><label>Экземпляр <select id="specimenSelect" disabled><option value="">Схема / свой PNG</option></select></label><p id="catalogStatus" class="hint">Каталог не подключён. Доступен исходный сценарий.</p><label id="lymphRolePanel" hidden>Учебная роль лимфоцита <select id="lymphRole"><option value="b">B-клетка</option><option value="cd8">CD8⁺ T-клетка</option><option value="nk">NK-клетка</option></select></label><p id="lymphNote" class="hint" hidden>Фотография размечена только как лимфоцит. Подтип по ней не установлен; выбранная роль — учебная гипотеза, а не диагноз.</p><p id="classFacts"></p><p class="hint">Размеры — ориентиры для типа, не измерения конкретного фото. Игровая скорость условная. <a href="https://doi.org/10.1111/ijlh.12327">Морфология (ICSH)</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK563148/">Функции</a>.</p><p id="monoModelNote" class="hint" hidden>После дифференцировки показана схема макрофага. Выбранная фотография относится к исходному моноциту.</p><p id="spriteStatus" role="status">Используется схема.</p></section>
+<header><h1>CELL / <span id="activeClass">Нейтрофил</span></h1><small>Прототип 0.8 · функции клеток</small></header>
+<section id="catalogPanel" class="stat"><label>Тип клетки <select id="classSelect" disabled><option value="neutrophil">Нейтрофил</option></select></label><label>Экземпляр <select id="specimenSelect" disabled><option value="">Схема / свой PNG</option></select></label><label id="lymphRolePanel" hidden>Учебная роль лимфоцита <select id="lymphRole"><option value="b">B-клетка</option><option value="cd8">CD8⁺ T-клетка</option><option value="nk">NK-клетка</option></select></label><p id="lymphNote" class="hint note" hidden>Фотография размечена только как лимфоцит. Подтип по ней не установлен; выбранная роль — учебная гипотеза, а не диагноз.</p><p id="monoModelNote" class="hint note" hidden>После дифференцировки показана схема макрофага. Выбранная фотография относится к исходному моноциту.</p></section>
 <div id="hud"><span class="stat"><span id="scoreLabel">Поглощено:</span> <strong id="score">0 / 12</strong></span><span class="stat">Время: <strong id="clock">0 с</strong></span><span class="stat"><span id="coolLabel">Готовность к фагоцитозу</span> <progress id="cool" max="1" value="1"></progress></span></div>
+<div id="viewBar"><label>Камера <select id="cameraMode"><option value="auto">Авто</option><option value="overview">Всё поле</option><option value="close">Крупный план</option></select></label><span id="viewInfo">Всё поле</span></div>
 <canvas id="field" tabindex="0" width="960" height="540" aria-label="Игровое поле: нейтрофил и бактерии"></canvas>
 <div id="controls"><button id="engulf">Фагоцитоз (пробел)</button><button id="degranulate" hidden disabled>Дегрануляция (пробел)</button><button id="histamine" hidden disabled>Высвободить гистамин (пробел)</button><button id="monoAction" hidden disabled>Диапедез (пробел)</button><button id="lymphAction" hidden disabled>Действие (пробел)</button><button id="auto" aria-pressed="false">Хемотаксис: выкл.</button><button id="reset">Начать заново</button></div>
-<div id="appearance" class="stat"><label>Растровая модель (PNG с прозрачным фоном): <input id="spriteInput" type="file" accept="image/png"></label> <button id="clearSprite" type="button">Схематичная клетка</button><p class="hint">Можно открыть PNG из эксперимента MODEL-01. Файл остаётся на устройстве; он не загружается на сервер.</p></div><p id="status" role="status">Приблизьтесь к бактерии и нажмите «Фагоцитоз».</p>
+<p id="status" role="status">Приблизьтесь к бактерии и нажмите «Фагоцитоз».</p>
 <p class="hint" id="movementHelp">WASD / стрелки — движение. Если выбрано поле ввода или кнопка, нажмите на игровое поле для управления с клавиатуры. На телефоне или ПК можно нажать на поле, чтобы задать направление. Хемотаксис — условное автоматическое движение к ближайшей бактерии. Цветные зоны показывают условный химический сигнал.</p>
+<p id="spriteStatus" role="status">Используется схема.</p>
+<div id="appearance" class="stat"><label>Растровая модель (PNG с прозрачным фоном): <input id="spriteInput" type="file" accept="image/png"></label> <button id="clearSprite" type="button">Схематичная клетка</button><p class="hint">Можно открыть PNG из эксперимента MODEL-01. Файл остаётся на устройстве; он не загружается на сервер.</p></div>
+<details id="cellInfo"><summary>Сведения о клетке и источники</summary><p id="catalogStatus" class="hint">Каталог не подключён. Доступен исходный сценарий.</p><p id="classFacts"></p><p class="hint">Размеры — ориентиры для типа, не измерения конкретного фото. Игровая скорость условная. <a href="https://doi.org/10.1111/ijlh.12327">Морфология (ICSH)</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK563148/">Функции</a>.</p></details>
 <details><summary>Что моделирует игра</summary><p>Лимфоциты: B-сценарий предполагает соответствующий антиген и помощь T-хелпера; клональное размножение и созревание не моделируются. Антитела связывают антиген, но не уничтожают его сами. CD8⁺ T-клетка уже активирована; её TCR распознаёт соответствующий пептид–MHC I. NK-сценарий демонстрирует частный упрощённый баланс тормозных и активирующих сигналов, а не универсальное правило гибели клетки при низком MHC I. Фотографии не позволяют достоверно присвоить подтип; плазматическая клетка — схема. <a href="https://www.ncbi.nlm.nih.gov/books/NBK27142/">B-клетки</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK26926/">T-клетки</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6700470/">CD8 и NK</a>.</p><p>Моноцит: в условном очаге воспаления клетка проходит через эндотелий, получает тканевые сигналы и дифференцируется в макрофаг, который поглощает клеточные остатки. Не все моноциты становятся макрофагами, и не все макрофаги происходят из циркулирующих моноцитов. Моноциты также способны к фагоцитозу до дифференцировки. Секунды, размеры и количество остатков — игровые величины. <a href="https://doi.org/10.1038/nri3070">Рекрутирование моноцитов</a> · <a href="https://doi.org/10.1038/nri3671">Происхождение макрофагов</a>.</p><p>Базофил: в этом сценарии клетка уже сенсибилизирована, а аллерген условно связывает IgE на FcεRI. Высвобождение гистамина показано как увеличение проницаемости сосудистой стенки. Голубые маркеры обозначают дополнительный выход жидкости, а не клетки или молекулы в реальном масштабе. Реальная стенка сосуда не является непроницаемой до активации. Числа и длительность условны; усиление аллергии не является лечебной целью. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10219851/">Научный обзор</a>.</p><p>Эозинофил: локальное высвобождение гранулярных белков при контакте с условно активирующей поверхностью гельминта. Четыре порции и шкала повреждения — правила игры, не дозировка, количество гранул или доказательство гибели гельминта. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6168350/">Научный обзор</a> · <a href="https://academic.oup.com/jleukbio/article/116/6/1301/7732373">Гранулярные белки</a>.</p><p>Нейтрофил способен мигрировать к очагу воспаления по химическим сигналам и поглощать микроорганизмы. Игровая модель упрощает эти процессы: скорость, дальность, время восстановления и размеры объектов не являются измеренными биологическими величинами. Реальное уничтожение бактерий включает дополнительные внутриклеточные процессы.</p><p>По умолчанию используется процедурный рисунок. Импортированный PNG может содержать реальную клетку с удалённым фоном. При движении применяется ограниченная растровая деформация, а не физическая симуляция клеточной мембраны.</p></details>
 </main>
 <script src="cell-raster.js"></script>
+<script src="cell-camera.js"></script>
 <script src="cell-types.js"></script>
 <script src="cell-catalog-data.js"></script>
 <script id="simulation">
@@ -210,6 +261,8 @@ function createSimulation(opts={}) {
 <script>
 'use strict';
 const canvas=document.getElementById('field'),ctx=canvas.getContext('2d');
+const cameraMode=document.getElementById('cameraMode'),viewInfo=document.getElementById('viewInfo'),narrowView=matchMedia('(max-width: 600px)');
+let viewCamera=CellCamera.view('auto',narrowView.matches,{x:120,y:270});
 const score=document.getElementById('score'),clock=document.getElementById('clock'),cool=document.getElementById('cool'),status=document.getElementById('status'),auto=document.getElementById('auto');
 let sim=createSimulation(),keys=new Set(),held=false,pulse=false,last=null;
 let sprite=null,spriteGeneration=0,activeSpecimen=null,runtimeCatalog=null;
@@ -234,7 +287,7 @@ function reset(type=sim.state.cellType,role=type===sim.state.cellType?sim.state.
 document.getElementById('reset').addEventListener('click',()=>reset());
 auto.addEventListener('click',()=>{if(!CellTypes.BEHAVIORS[sim.state.behavior].chemotaxis)return;sim.state.auto=!sim.state.auto;sim.state.target=null;auto.setAttribute('aria-pressed',String(sim.state.auto));auto.textContent='Хемотаксис: '+(sim.state.auto?'вкл.':'выкл.');});
 const engage=document.getElementById('engulf'),degranulate=document.getElementById('degranulate'),histamine=document.getElementById('histamine'),monoAction=document.getElementById('monoAction'),lymphAction=document.getElementById('lymphAction'),lymphRole=document.getElementById('lymphRole');lymphAction.addEventListener('click',()=>{if(CellTypes.BEHAVIORS[sim.state.behavior].lymphocyte)pulse=true;});lymphRole.addEventListener('change',()=>{if(sim.state.cellType==='lymphocyte')reset('lymphocyte',lymphRole.value);});monoAction.addEventListener('click',()=>{if(CellTypes.BEHAVIORS[sim.state.behavior].monocyte)pulse=true;});histamine.addEventListener('click',()=>{if(CellTypes.BEHAVIORS[sim.state.behavior].histamine)pulse=true;});degranulate.addEventListener('click',()=>{if(CellTypes.BEHAVIORS[sim.state.behavior].degranulate)pulse=true;});degranulate.addEventListener('pointerdown',()=>{if(CellTypes.BEHAVIORS[sim.state.behavior].degranulate){held=true;pulse=true;}});engage.addEventListener('click',()=>{if(CellTypes.BEHAVIORS[sim.state.behavior].engulf)pulse=true;});engage.addEventListener('pointerdown',()=>{if(CellTypes.BEHAVIORS[sim.state.behavior].engulf){held=true;pulse=true;}});window.addEventListener('pointerup',()=>held=false);window.addEventListener('pointercancel',()=>held=false);
-function target(e){const r=canvas.getBoundingClientRect();sim.state.target={x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*540/r.height};}
+function target(e){const r=canvas.getBoundingClientRect();sim.state.target=CellCamera.pointer(viewCamera,r,e.clientX,e.clientY);}
 canvas.addEventListener('pointerdown',e=>{canvas.focus({preventScroll:true});target(e);canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(canvas.hasPointerCapture(e.pointerId))target(e);});
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(e.target instanceof HTMLElement&&(e.target.matches('input,textarea,select')||e.target.isContentEditable))return;if(k===' '&&e.target instanceof HTMLButtonElement)return;if(dirs.has(k)||k===' '){e.preventDefault();keys.add(k);if(k===' '&&!e.repeat)pulse=true;if(dirs.has(k))sim.state.target=null;}});
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>{keys.clear();held=false;pulse=false;last=null;});document.addEventListener('visibilitychange',()=>{last=null;keys.clear();held=false;pulse=false;});
@@ -284,10 +337,24 @@ function initCatalog(){
  catch(e){runtimeCatalog=null;classSelect.disabled=specimenSelect.disabled=true;catalogStatus.textContent='Ошибка каталога: '+e.message;}
 }
 const granules=Array.from({length:42},(_,i)=>{const a=i*2.39996,r=19*Math.sqrt((i+.5)/42);return [Math.cos(a)*r,Math.sin(a)*r,1+(i%3)*.22];});
+const tissueRBC=CellCamera.backdrop(32021,35,{x:0,y:0,width:960,height:540}),monoRBC=CellCamera.backdrop(32022,24,{x:0,y:110,width:960,height:180}),basoRBC=CellCamera.backdrop(32023,23,{x:0,y:160,width:960,height:220});
+function drawRBC(list){
+ for(const d of list){
+  ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.tilt);
+  ctx.beginPath();ctx.ellipse(0,0,d.radius,d.radius*d.aspect,0,0,Math.PI*2);ctx.fillStyle=d.tone<.5?'#86565d':'#956169';ctx.fill();
+  ctx.beginPath();ctx.ellipse(0,0,d.radius*.47,d.radius*d.aspect*.43,0,0,Math.PI*2);ctx.fillStyle='#b17b7c';ctx.fill();ctx.restore();
+ }
+}
 function draw(t){
- const s=sim.state,p=s.player;ctx.clearRect(0,0,960,540);
+ const s=sim.state,p=s.player;
+ viewCamera=CellCamera.view(cameraMode.value,narrowView.matches,p);const v=viewCamera;
+ if(canvas.width!==v.width||canvas.height!==v.height){canvas.width=v.width;canvas.height=v.height;}
+ const info=v.close?'Крупный план · камера следует за клеткой':'Всё поле · исходный масштаб';
+ if(viewInfo.textContent!==info)viewInfo.textContent=info;
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.save();ctx.setTransform(v.scale,0,0,v.scale,-v.x*v.scale,-v.y*v.scale);
  ctx.fillStyle='#29393d';ctx.fillRect(0,0,960,540);
- if(!s.inflammation&&!s.migration&&!s.lymph)for(let i=0;i<35;i++){const x=(i*173+43)%960,y=(i*97+21)%540;ctx.beginPath();ctx.ellipse(x,y,15,12,i,0,Math.PI*2);ctx.fillStyle='#9d6268';ctx.fill();ctx.beginPath();ctx.ellipse(x,y,7,5,i,0,Math.PI*2);ctx.fillStyle='#b98080';ctx.fill();}
+ if(!s.inflammation&&!s.migration&&!s.lymph)drawRBC(tissueRBC);
  if(s.lymph){
  const ly=s.lymph;ctx.save();ctx.font='15px system-ui';ctx.textAlign='center';ctx.fillStyle='#d3e5e3';
  if(ly.role==='b'){
@@ -311,7 +378,7 @@ function draw(t){
  if(s.migration){
  const m=s.migration;
  ctx.save();ctx.fillStyle='#56333b';ctx.fillRect(0,m.top,960,m.wall-m.top);
- for(let i=0;i<24;i++){const x=20+(i*137)%920,y=m.top+22+(i*73)%150;ctx.beginPath();ctx.ellipse(x,y,13,9,i*.7,0,Math.PI*2);ctx.fillStyle='#a56369';ctx.fill();ctx.beginPath();ctx.ellipse(x,y,5,3,i*.7,0,Math.PI*2);ctx.fillStyle='#d69b99';ctx.fill();}
+ drawRBC(monoRBC);
  for(const wall of [m.top,m.wall]){for(let x=0;x<960;x+=40){const gate=wall===m.wall&&Math.abs(x+20-m.gateX)<42;ctx.fillStyle=gate?'#d7c68c':'#b48185';const opened=gate&&m.stage==='crossing';if(!opened)ctx.fillRect(x+2,wall-7,36,14);}}
  ctx.fillStyle='#d4e5e9';ctx.font='16px system-ui';ctx.textAlign='left';ctx.fillText('Просвет сосуда',22,125);ctx.fillText('Ткань',22,340);
  ctx.textAlign='center';ctx.fillStyle='#e7d59f';ctx.fillText('Участок диапедеза',m.gateX,m.wall-63);
@@ -325,7 +392,7 @@ function draw(t){
  if(s.inflammation){
  const inf=s.inflammation,a=inf.allergen;
  ctx.save();ctx.fillStyle='#56333b';ctx.fillRect(0,inf.top,960,inf.bottom-inf.top);
- for(let i=0;i<23;i++){const x=24+(i*137)%912,y=inf.top+25+(i*73)%190;ctx.beginPath();ctx.ellipse(x,y,13,9,i*.7,0,Math.PI*2);ctx.fillStyle='#a56369';ctx.fill();ctx.beginPath();ctx.ellipse(x,y,5,3,i*.7,0,Math.PI*2);ctx.fillStyle='#d69b99';ctx.fill();}
+ drawRBC(basoRBC);
  for(const wall of [inf.top,inf.bottom]){for(let x=0;x<960;x+=48){const local=inf.released&&x>450&&x<765;ctx.fillStyle=local?'#e6bb86':'#b48185';ctx.fillRect(x+2,wall-7,local?34:44,14);}}
  ctx.fillStyle='#d4e5e9';ctx.font='16px system-ui';ctx.textAlign='left';ctx.fillText('Ткань',22,60);ctx.fillText('Просвет сосуда',22,inf.top+27);ctx.fillText('Стенка сосуда: '+(inf.released?'проницаемость повышена':'исходное состояние'),22,inf.bottom+35);
  ctx.beginPath();ctx.arc(a.x,a.y,a.radius+18,0,Math.PI*2);ctx.setLineDash([4,4]);ctx.strokeStyle='#e7d59f';ctx.stroke();ctx.setLineDash([]);
@@ -378,7 +445,10 @@ function draw(t){
  ctx.restore();
  }
  const profile=CellTypes.BEHAVIORS[s.behavior];if(profile.engulf||profile.degranulate){ctx.beginPath();ctx.arc(0,0,p.r+(profile.engulf?15:profile.contactMargin),0,Math.PI*2);ctx.setLineDash([4,5]);ctx.strokeStyle=p.cooldown?'#e4be8b88':profile.degranulate?(sim.inContact()?'#ffe5a9':'#b9efbd55'):'#b9efbd88';ctx.lineWidth=1.4;ctx.stroke();ctx.setLineDash([]);}ctx.restore();
- if(s.done&&!s.inflammation&&!s.migration&&!s.lymph){ctx.fillStyle='#101d24cc';ctx.fillRect(0,0,960,540);ctx.fillStyle='#e9f5dd';ctx.textAlign='center';ctx.font='bold 34px system-ui';ctx.fillText(s.parasite?'Цель сценария достигнута':'Очаг очищен',480,260);ctx.font='18px system-ui';ctx.fillText('Учебный сценарий завершён',480,300);}
+ ctx.restore();
+ if(s.done&&!s.inflammation&&!s.migration&&!s.lymph){
+  ctx.fillStyle='#101d24cc';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#e9f5dd';ctx.textAlign='center';ctx.font='bold 30px system-ui';ctx.fillText(s.parasite?'Цель сценария достигнута':'Очаг очищен',canvas.width/2,canvas.height/2-12,canvas.width-30);ctx.font='18px system-ui';ctx.fillText('Учебный сценарий завершён',canvas.width/2,canvas.height/2+28,canvas.width-30);
+ }
 }
 function frame(now){
  const dt=last===null?0:Math.min((now-last)/1000,.05);last=now;

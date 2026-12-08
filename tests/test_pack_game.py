@@ -37,6 +37,7 @@ class PackTests(unittest.TestCase):
             self.assertEqual(data["sourceCatalogSha256"],file_sha256(src/"catalog.json"))
             self.assertTrue(all(s["dataUrl"].startswith("data:image/png;base64,") for s in data["samples"]))
             self.assertTrue((output/"index.html").is_file())
+            self.assertTrue((output/"cell-camera.js").is_file())
             self.assertTrue((output/"ATTRIBUTION.txt").is_file())
     def test_tampered_source_fails(self):
         with tempfile.TemporaryDirectory() as td:
