@@ -46,8 +46,10 @@ def python_imports(tree):
             names.update(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
             prefix = "." * node.level + (node.module or "")
-            names.add(prefix)
-            names.update(prefix + "." + alias.name for alias in node.names)
+            if node.module:
+                names.add(prefix)
+            separator = "." if node.module else ""
+            names.update(prefix + separator + alias.name for alias in node.names)
     return sorted(names)
 
 
