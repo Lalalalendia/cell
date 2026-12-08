@@ -1,10 +1,31 @@
 const CellReviewPage = {
   start() {
     const ids = [
-      "reviewCounts", "reviewCatalog", "reviewStorage", "reviewClass", "reviewFilter", "reviewSpecimen",
-      "reviewPrev", "reviewNext", "reviewExport", "reviewImport", "reviewName", "reviewImageStatus",
-      "reviewImages", "reviewMetrics", "reviewForm", "reviewFields", "reviewSave", "reviewDiscard",
-      "reviewClear", "reviewMessage", "reviewer", "label_assessment", "mask_assessment", "decision", "notes",
+      "reviewCounts",
+      "reviewCatalog",
+      "reviewStorage",
+      "reviewClass",
+      "reviewFilter",
+      "reviewSpecimen",
+      "reviewPrev",
+      "reviewNext",
+      "reviewExport",
+      "reviewImport",
+      "reviewName",
+      "reviewImageStatus",
+      "reviewImages",
+      "reviewMetrics",
+      "reviewForm",
+      "reviewFields",
+      "reviewSave",
+      "reviewDiscard",
+      "reviewClear",
+      "reviewMessage",
+      "reviewer",
+      "label_assessment",
+      "mask_assessment",
+      "decision",
+      "notes",
     ];
     const app = Object.fromEntries(ids.map((id) => [id, document.getElementById(id)]));
     try {
@@ -21,7 +42,8 @@ const CellReviewPage = {
       this.bind(app);
       this.queue(app);
     } catch (e) {
-      app.reviewCounts.textContent = "Каталог проверки недоступен. Распакуйте полный архив MODEL-03.";
+      app.reviewCounts.textContent =
+        "Каталог проверки недоступен. Распакуйте полный архив MODEL-03.";
       app.reviewMessage.textContent = e.message;
     }
   },
@@ -56,9 +78,11 @@ const CellReviewPage = {
     try {
       const raw = localStorage.getItem(app.key);
       if (raw !== null) CellReviewRecords.importRows(app.state, CellReviewCSV.parse(raw));
-      app.reviewStorage.textContent = raw === null ? "Локальное хранилище доступно." : "Локальная история восстановлена.";
+      app.reviewStorage.textContent =
+        raw === null ? "Локальное хранилище доступно." : "Локальная история восстановлена.";
     } catch {
-      app.reviewStorage.textContent = "Не удалось восстановить историю. Используйте экспортированный CSV.";
+      app.reviewStorage.textContent =
+        "Не удалось восстановить историю. Используйте экспортированный CSV.";
     }
   },
   persist(app) {
@@ -66,7 +90,8 @@ const CellReviewPage = {
       localStorage.setItem(app.key, this.serialize(app));
       app.reviewStorage.textContent = "Сохранено в браузере. Экспортируйте резервный CSV.";
     } catch {
-      app.reviewStorage.textContent = "Хранилище недоступно: экспортируйте CSV до закрытия страницы.";
+      app.reviewStorage.textContent =
+        "Хранилище недоступно: экспортируйте CSV до закрытия страницы.";
     }
   },
   serialize(app) {
@@ -79,12 +104,22 @@ const CellReviewPage = {
     app.list = CellReviewRecords.filter(app.state, app.reviewClass.value, app.reviewFilter.value);
     app.reviewSpecimen.replaceChildren();
     for (const row of app.list)
-      app.reviewSpecimen.add(new Option(CellReviewRecords.classes[row.dataset_class] + " · " + row.id, row.id));
+      app.reviewSpecimen.add(
+        new Option(CellReviewRecords.classes[row.dataset_class] + " · " + row.id, row.id),
+      );
     if (app.list.some((row) => row.id === selected)) app.reviewSpecimen.value = selected;
     const c = CellReviewRecords.counts(app.state);
     app.reviewCounts.textContent =
-      "Всего " + app.state.base.size + " · ожидают " + c.pending + " · приняты " + c.accepted +
-      " · отклонены " + c.rejected + " · сомнение " + c.uncertain;
+      "Всего " +
+      app.state.base.size +
+      " · ожидают " +
+      c.pending +
+      " · приняты " +
+      c.accepted +
+      " · отклонены " +
+      c.rejected +
+      " · сомнение " +
+      c.uncertain;
     this.show(app);
   },
   controls(app) {
@@ -118,12 +153,15 @@ const CellReviewPage = {
       ["Доля крупнейшей компоненты", row.largest_component_fraction],
       ["Техническая проверка", row.technical_status],
     ];
-    app.reviewMetrics.replaceChildren(...items.flatMap(([label, value]) => {
-      const dt = document.createElement("dt"), dd = document.createElement("dd");
-      dt.textContent = label;
-      dd.textContent = value;
-      return [dt, dd];
-    }));
+    app.reviewMetrics.replaceChildren(
+      ...items.flatMap(([label, value]) => {
+        const dt = document.createElement("dt"),
+          dd = document.createElement("dd");
+        dt.textContent = label;
+        dd.textContent = value;
+        return [dt, dd];
+      }),
+    );
   },
   figure(path, title, preview = null) {
     const fig = document.createElement("figure");
@@ -160,7 +198,11 @@ const CellReviewPage = {
     app.reviewImageStatus.dataset.state = "loading";
     const pictures = [
       this.figure(row.photo, "Фотография"),
-      this.figure(row.mask, "Исходная маска (цветное представление)", "masks/" + row.mask_sha256 + ".png"),
+      this.figure(
+        row.mask,
+        "Исходная маска (цветное представление)",
+        "masks/" + row.mask_sha256 + ".png",
+      ),
       this.figure(row.sprite, "Выделенная модель"),
     ];
     try {
@@ -168,8 +210,15 @@ const CellReviewPage = {
       rawMask.src = "../" + row.mask;
       await Promise.all([...pictures.map(({ img }) => img.decode()), rawMask.decode()]);
       if (generation !== app.generation) return;
-      if (pictures.slice(0, 2).some(({ img }) => img.naturalWidth !== rawMask.naturalWidth ||
-          img.naturalHeight !== rawMask.naturalHeight))
+      if (
+        pictures
+          .slice(0, 2)
+          .some(
+            ({ img }) =>
+              img.naturalWidth !== rawMask.naturalWidth ||
+              img.naturalHeight !== rawMask.naturalHeight,
+          )
+      )
         throw Error("Image dimensions mismatch");
       app.reviewImages.replaceChildren(...pictures.map(({ fig }) => fig));
       app.loaded = true;
@@ -177,7 +226,8 @@ const CellReviewPage = {
       app.reviewImageStatus.dataset.state = "ready";
     } catch {
       if (generation !== app.generation) return;
-      app.reviewImageStatus.textContent = "Не удалось загрузить пару или маску. Заключение заблокировано.";
+      app.reviewImageStatus.textContent =
+        "Не удалось загрузить пару или маску. Заключение заблокировано.";
       app.reviewImageStatus.dataset.state = "error";
     }
     this.controls(app);
@@ -210,7 +260,9 @@ const CellReviewPage = {
   export(app) {
     if (app.dirty || app.busy) return;
     try {
-      const url = URL.createObjectURL(new Blob([this.serialize(app)], { type: "text/csv;charset=utf-8" }));
+      const url = URL.createObjectURL(
+        new Blob([this.serialize(app)], { type: "text/csv;charset=utf-8" }),
+      );
       const link = document.createElement("a");
       link.href = url;
       link.download = "REVIEW-" + app.state.sourceHash.slice(0, 12) + ".csv";
@@ -231,7 +283,12 @@ const CellReviewPage = {
     this.controls(app);
     try {
       if (file.size > CellReviewCSV.MAX_BYTES) throw Error("CSV превышает допустимый размер");
-      CellReviewRecords.importRows(app.state, CellReviewCSV.parse(new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer())));
+      CellReviewRecords.importRows(
+        app.state,
+        CellReviewCSV.parse(
+          new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer()),
+        ),
+      );
       this.persist(app);
       app.busy = false;
       this.queue(app);

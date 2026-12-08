@@ -1,4 +1,5 @@
 """Attach the offline human review workbench to a copied, sealed catalog."""
+
 import argparse
 import csv
 import json
@@ -20,8 +21,12 @@ def safe_path(value):
 
 
 COLORS = (
-    (30, 40, 48), (241, 159, 61), (51, 204, 238),
-    (240, 120, 240), (255, 0, 124), (61, 245, 61),
+    (30, 40, 48),
+    (241, 159, 61),
+    (51, 204, 238),
+    (240, 120, 240),
+    (255, 0, 124),
+    (61, 245, 61),
 )
 
 
@@ -51,7 +56,9 @@ def build_previews(source, samples, policy, warnings):
         size = dest.stat().st_size
         check_limit(str(dest.name), size, policy["textureBytes"], warnings)
         total += size
-    check_limit("review preview pack", total, policy["buildBudgets"]["assetPackBytes"], warnings)
+    check_limit(
+        "review preview pack", total, policy["buildBudgets"]["assetPackBytes"], warnings
+    )
     return total
 
 
@@ -70,11 +77,25 @@ def attach(catalog_dir, root=ROOT):
             raise ValueError("unsupported review image path")
     with worksheet.open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f, strict=True))
-    payload = {"schema": 1, "catalogSha256": digest, "fields": list(FIELDS), "rows": rows}
-    script = "globalThis.CELL_REVIEW_DATA = " + json.dumps(payload, ensure_ascii=True, separators=(",", ":")) + ";\n"
+    payload = {
+        "schema": 1,
+        "catalogSha256": digest,
+        "fields": list(FIELDS),
+        "rows": rows,
+    }
+    script = (
+        "globalThis.CELL_REVIEW_DATA = "
+        + json.dumps(payload, ensure_ascii=True, separators=(",", ":"))
+        + ";\n"
+    )
     warnings = []
     policy = load_policy(root)
-    check_limit("review metadata", len(script.encode("utf-8")), policy["buildBudgets"]["manifestBytes"], warnings)
+    check_limit(
+        "review metadata",
+        len(script.encode("utf-8")),
+        policy["buildBudgets"]["manifestBytes"],
+        warnings,
+    )
     preview_bytes = build_previews(source, data["samples"], policy, warnings)
     for name in app_files(root, ("review/index.html",)):
         dest = source / name
@@ -83,7 +104,12 @@ def attach(catalog_dir, root=ROOT):
             dest.write_text(script, encoding="utf-8")
         else:
             shutil.copyfile(root / name, dest)
-    return {"count": len(rows), "manifest_bytes": len(script.encode("utf-8")), "preview_bytes": preview_bytes, "warnings": warnings}
+    return {
+        "count": len(rows),
+        "manifest_bytes": len(script.encode("utf-8")),
+        "preview_bytes": preview_bytes,
+        "warnings": warnings,
+    }
 
 
 if __name__ == "__main__":

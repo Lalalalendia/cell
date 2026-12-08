@@ -24,9 +24,17 @@ def pending_fixture(root):
     manifest.write_text(json.dumps(data), encoding="utf-8")
     digest = file_sha256(manifest)
     for i, (row, sample) in enumerate(zip(rows, data["samples"], strict=True)):
-        row.update(catalog_sha256=digest, mask_sha256=sample["mask_sha256"], expert_status="pending",
-                   reviewer="", label_assessment="", mask_assessment="", decision="", notes="",
-                   priority_reasons="new_specimen" if i % 4 == 0 else "")
+        row.update(
+            catalog_sha256=digest,
+            mask_sha256=sample["mask_sha256"],
+            expert_status="pending",
+            reviewer="",
+            label_assessment="",
+            mask_assessment="",
+            decision="",
+            notes="",
+            priority_reasons="new_specimen" if i % 4 == 0 else "",
+        )
     review = source / "review"
     review.mkdir()
     write_csv(review / "REVIEW.csv", rows)
@@ -55,7 +63,9 @@ class WorkbenchTests(unittest.TestCase):
                 with Image.open(original) as a, Image.open(preview) as b:
                     self.assertEqual(a.size, b.size)
                     self.assertEqual(a.tobytes(), b.tobytes())
-                    self.assertEqual(b.getpalette()[:18], [v for c in COLORS for v in c])
+                    self.assertEqual(
+                        b.getpalette()[:18], [v for c in COLORS for v in c]
+                    )
             for name in ("index.html", "page.js", "records.js", "csv.js", "style.css"):
                 self.assertTrue((source / "review" / name).is_file())
             package(source, root / "game")
@@ -65,11 +75,23 @@ class WorkbenchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             source, data, rows = pending_fixture(root)
-            rows[0].update(expert_status="reviewed", reviewer="SYNTHETIC TEST ONLY", label_assessment="agree", mask_assessment="adequate", decision="accept")
+            rows[0].update(
+                expert_status="reviewed",
+                reviewer="SYNTHETIC TEST ONLY",
+                label_assessment="agree",
+                mask_assessment="adequate",
+                decision="accept",
+            )
             write_csv(source / "review/REVIEW.csv", rows)
             with self.assertRaisesRegex(ValueError, "must be pending"):
                 attach(source)
-            rows[0].update(expert_status="pending", reviewer="", label_assessment="", mask_assessment="", decision="")
+            rows[0].update(
+                expert_status="pending",
+                reviewer="",
+                label_assessment="",
+                mask_assessment="",
+                decision="",
+            )
             write_csv(source / "review/REVIEW.csv", rows)
             (source / data["samples"][0]["mask"]).write_bytes(b"bad")
             with self.assertRaisesRegex(ValueError, "source file hash"):

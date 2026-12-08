@@ -1,4 +1,5 @@
 """ATLAS-05: real-catalog read-only proof and synthetic CSV roundtrip."""
+
 import argparse
 import csv
 from pathlib import Path
@@ -22,10 +23,15 @@ def ready(page):
 
 def read_only(browser, source, output):
     rows = template(source)
-    page = browser.new_page(viewport={"width":1280,"height":900})
+    page = browser.new_page(viewport={"width": 1280, "height": 900})
     errors, network = [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.on("request", lambda r: network.append(r.url) if r.url.startswith(("http:","https:")) else None)
+    page.on(
+        "request",
+        lambda r: network.append(r.url)
+        if r.url.startswith(("http:", "https:"))
+        else None,
+    )
     page.goto((source / "review/index.html").resolve().as_uri())
     ready(page)
     expect(page.locator("#reviewCounts")).to_contain_text("ожидают 150 · приняты 0")
@@ -33,21 +39,39 @@ def read_only(browser, source, output):
         page.locator("#reviewClass").select_option(cell)
         expect(page.locator("#reviewSpecimen option")).to_have_count(30)
         ready(page)
-        row = next(r for r in rows if r["id"] == page.locator("#reviewSpecimen").input_value())
-        assert page.locator("#reviewImages img").nth(0).get_attribute("src") == "../" + row["photo"]
-        assert page.locator("#reviewImages img").nth(1).get_attribute("src") == "masks/" + row["mask_sha256"] + ".png"
-        assert page.locator("#reviewImages a").nth(1).get_attribute("href") == "../" + row["mask"]
+        row = next(
+            r for r in rows if r["id"] == page.locator("#reviewSpecimen").input_value()
+        )
+        assert (
+            page.locator("#reviewImages img").nth(0).get_attribute("src")
+            == "../" + row["photo"]
+        )
+        assert (
+            page.locator("#reviewImages img").nth(1).get_attribute("src")
+            == "masks/" + row["mask_sha256"] + ".png"
+        )
+        assert (
+            page.locator("#reviewImages a").nth(1).get_attribute("href")
+            == "../" + row["mask"]
+        )
         expect(page.locator("#decision")).to_have_value("")
-    count = page.evaluate("""async paths=>{const images=paths.map(src=>{const i=new Image();i.src=src;return i;});await Promise.all(images.map(i=>i.decode()));return images.length;}""", ["../"+r["mask"] for r in rows]+["masks/"+r["mask_sha256"]+".png" for r in rows])
+    count = page.evaluate(
+        """async paths=>{const images=paths.map(src=>{const i=new Image();i.src=src;return i;});await Promise.all(images.map(i=>i.decode()));return images.length;}""",
+        ["../" + r["mask"] for r in rows]
+        + ["masks/" + r["mask_sha256"] + ".png" for r in rows],
+    )
     assert count == 300
     page.screenshot(path=str(output / "review-desktop.png"), full_page=True)
-    page.set_viewport_size({"width":320,"height":760})
+    page.set_viewport_size({"width": 320, "height": 760})
     page.wait_for_function("document.documentElement.scrollWidth <= innerWidth")
     page.screenshot(path=str(output / "review-mobile.png"), full_page=True)
     expect(page.locator("#reviewCounts")).to_contain_text("ожидают 150 · приняты 0")
     page.close()
     assert not errors and not network, (errors, network)
-    print("PROOF ATLAS05-REAL 150/150 source masks + 150/150 previews decoded; 5 classes; 320px; all pending; offline", flush=True)
+    print(
+        "PROOF ATLAS05-REAL 150/150 source masks + 150/150 previews decoded; 5 classes; 320px; all pending; offline",
+        flush=True,
+    )
 
 
 def choose(page, row):
@@ -101,7 +125,9 @@ def synthetic_roundtrip(browser, root):
     fill(page, "uncertain", label="uncertain", notes="SYNTHETIC uncertainty")
     page.locator("#reviewSave").click()
     ready(page)
-    expect(page.locator("#reviewCounts")).to_contain_text("ожидают 13 · приняты 5 · отклонены 1 · сомнение 1")
+    expect(page.locator("#reviewCounts")).to_contain_text(
+        "ожидают 13 · приняты 5 · отклонены 1 · сомнение 1"
+    )
     with page.expect_download() as downloaded:
         page.locator("#reviewExport").click()
     exported = root / "export.csv"
@@ -122,9 +148,16 @@ def verify_import(browser, source, exported, root):
     expect(page.locator("#reviewCounts")).to_contain_text("приняты 0")
     confirm_import(page, exported)
     expect(page.locator("#reviewMessage")).to_have_text("CSV импортирован.")
-    expect(page.locator("#reviewCounts")).to_contain_text("приняты 5 · отклонены 1 · сомнение 1")
+    expect(page.locator("#reviewCounts")).to_contain_text(
+        "приняты 5 · отклонены 1 · сомнение 1"
+    )
     invalid = root / "invalid.csv"
-    invalid.write_text(exported.read_text(encoding="utf-8-sig").replace(template(source)[0]["photo_sha256"], "f"*64), encoding="utf-8-sig")
+    invalid.write_text(
+        exported.read_text(encoding="utf-8-sig").replace(
+            template(source)[0]["photo_sha256"], "f" * 64
+        ),
+        encoding="utf-8-sig",
+    )
     confirm_import(page, invalid)
     expect(page.locator("#reviewMessage")).to_contain_text("Импорт отклонён")
     expect(page.locator("#reviewCounts")).to_contain_text("приняты 5")
@@ -135,7 +168,10 @@ def verify_import(browser, source, exported, root):
     ready(page)
     expect(page.locator("#reviewCounts")).to_contain_text("приняты 4")
     page.close()
-    print("PROOF ATLAS05-CSV synthetic save/reload/export/import; 5 selected; invalid import atomic; clear; no real decisions", flush=True)
+    print(
+        "PROOF ATLAS05-CSV synthetic save/reload/export/import; 5 selected; invalid import atomic; clear; no real decisions",
+        flush=True,
+    )
 
 
 def run(source, output):
