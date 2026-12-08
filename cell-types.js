@@ -195,9 +195,11 @@
   }
   function validTexture(s) {
     return (
-      typeof s.dataUrl === "string" &&
-      s.dataUrl.startsWith("data:image/png;base64,") &&
-      s.dataUrl.length <= 8 * 1024 * 1024
+      s.spritePath === "assets/models/" + s.cellType + "/" + s.sha256 + ".png" &&
+      Number.isInteger(s.spriteBytes) &&
+      s.spriteBytes > 0 &&
+      s.spriteBytes <= 512000 &&
+      !Object.hasOwn(s, "dataUrl")
     );
   }
   function validNucleus(s) {
@@ -206,7 +208,7 @@
   function catalog(data) {
     if (
       !data ||
-      data.schema !== 1 ||
+      data.schema !== 2 ||
       !Array.isArray(data.samples) ||
       !data.samples.length ||
       data.samples.length > 500

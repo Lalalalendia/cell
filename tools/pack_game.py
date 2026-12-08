@@ -1,11 +1,12 @@
 """Package the offline game from the audited MODEL-02 catalog."""
 
 import argparse
-import base64
+import re
 from collections import Counter
 import json
 from pathlib import Path
 import shutil
+import tempfile
 from PIL import Image
 from tools.build_catalog import CLASSES
 from tools.build_models import file_sha256
@@ -46,6 +47,8 @@ def make_record(source, s):
         raise ValueError("class mismatch")
     if s["qa"]["status"] != "technical_pass" or s["qa"]["pixel_mismatches"] != 0:
         raise ValueError("specimen not accepted")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", s["id"]):
+        raise ValueError("invalid specimen id")
     path = verify_files(source, s)
     with Image.open(path) as im:
         if (
@@ -65,8 +68,8 @@ def make_record(source, s):
         "maskSha256": s["mask_sha256"],
         "nucleusFraction": s["nucleus_area_fraction"],
         "sourcePhoto": s["photo"],
-        "dataUrl": "data:image/png;base64,"
-        + base64.b64encode(path.read_bytes()).decode("ascii"),
+        "spritePath": f"assets/models/{cell}/{s['sprite_sha256']}.png",
+        "spriteBytes": path.stat().st_size,
     }
 
 
@@ -98,17 +101,42 @@ def copy_app(root, output):
         shutil.copyfile(root / name, dest)
 
 
-def package(catalog_dir, output, root=ROOT):
-    source = Path(catalog_dir).resolve()
-    output = Path(output)
-    if output.exists() and any(output.iterdir()):
-        raise ValueError("output must be empty")
-    data = json.loads((source / "catalog.json").read_text(encoding="utf-8"))
-    records, counts = collect_records(source, data)
-    output.mkdir(parents=True, exist_ok=True)
+def load_policy(root):
+    return json.loads((root / "architecture/policy.json").read_text(encoding="utf-8"))
+
+
+def check_limit(label, size, bounds, warnings):
+    if size > bounds[1]:
+        raise ValueError(f"{label}: {size} bytes exceeds hard limit {bounds[1]}")
+    if size > bounds[0]:
+        warnings.append(f"{label}: {size} bytes exceeds warning {bounds[0]}")
+
+
+def model_budgets(records, policy, warnings):
+    groups = Counter()
+    for record in records:
+        size = record["spriteBytes"]
+        check_limit(record["spritePath"], size, policy["textureBytes"], warnings)
+        groups[record["cellType"]] += size
+    for cell, size in groups.items():
+        check_limit("model pack " + cell, size, policy["buildBudgets"]["assetPackBytes"], warnings)
+    return dict(groups)
+
+
+def copy_models(source, output, data, records):
+    for sample, record in zip(data["samples"], records, strict=True):
+        dest = output / record["spritePath"]
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / sample["sprite"], dest)
+        if file_sha256(dest) != record["sha256"] or dest.stat().st_size != record["spriteBytes"]:
+            raise ValueError("packaged sprite hash or size mismatch")
+
+
+def write_bundle(source, output, root, data, records):
     copy_app(root, output)
+    copy_models(source, output, data, records)
     payload = {
-        "schema": 1,
+        "schema": 2,
         "samples": records,
         "sources": data["sources"],
         "sourceCatalogSha256": file_sha256(source / "catalog.json"),
@@ -123,14 +151,65 @@ def package(catalog_dir, output, root=ROOT):
     shutil.copyfile(source / "ATTRIBUTION.txt", output / "ATTRIBUTION.txt")
     shutil.copyfile(source / "catalog.json", output / "SOURCE_CATALOG.json")
     (output / "README.txt").write_text(
-        "CELL: extract all files to one directory and open index.html in Chromium or another modern browser. No server, internet or installation required. Five classes and seven educational roles. Generic lymphocyte photographs are not subtype-identified. Camera Auto follows the cell on narrow screens; select overview to navigate the whole field. SOURCE_CATALOG.json refers to the full MODEL-02 data artifact; source photos and masks are not duplicated in this game bundle. Expert morphology review pending. See ATTRIBUTION.txt.\n",
+        "CELL: extract all files to one directory and open index.html in Chromium or another modern browser. No server, internet or installation required. Keep assets/models with the game. Images are loaded from local PNG files only as selected. Five classes and seven educational roles. Generic lymphocyte photographs are not subtype-identified. Camera Auto follows the cell on narrow screens; select overview to navigate the whole field. SOURCE_CATALOG.json refers to the full MODEL-02 data artifact; source photos and masks are not duplicated in this game bundle. Expert morphology review pending. See ATTRIBUTION.txt.\n",
         encoding="utf-8",
     )
+    return payload["sourceCatalogSha256"]
+
+
+def bundle_budgets(output, policy, model_groups, records, warnings):
+    bounds = policy["buildBudgets"]
+    manifest_sizes = {
+        name: (output / name).stat().st_size
+        for name in ("cell-catalog-data.js", "SOURCE_CATALOG.json")
+    }
+    for name, size in manifest_sizes.items():
+        check_limit(name, size, bounds["manifestBytes"], warnings)
+    # The complete distributed starter directory, not just HTTP transfers.
+    total = sum(p.stat().st_size for p in output.rglob("*") if p.is_file())
+    check_limit("complete starter bundle", total, bounds["startupBytes"], warnings)
+    texture_bytes = sum(model_groups.values())
+    first = next(r for r in records if r["cellType"] == "neutrophil")
+    return {
+        "runtime_manifest_bytes": manifest_sizes["cell-catalog-data.js"],
+        "source_manifest_bytes": manifest_sizes["SOURCE_CATALOG.json"],
+        "texture_bytes": texture_bytes,
+        "largest_texture_bytes": max(r["spriteBytes"] for r in records),
+        "model_pack_bytes": model_groups,
+        "starter_bundle_bytes": total,
+        "initial_runtime_bytes": total - texture_bytes - manifest_sizes["SOURCE_CATALOG.json"]
+        - (output / "README.txt").stat().st_size - (output / "ATTRIBUTION.txt").stat().st_size
+        + first["spriteBytes"],
+        "warnings": warnings,
+    }
+
+
+def package(catalog_dir, output, root=ROOT):
+    source = Path(catalog_dir).resolve()
+    output = Path(output)
+    if output.exists() and any(output.iterdir()):
+        raise ValueError("output must be empty")
+    data = json.loads((source / "catalog.json").read_text(encoding="utf-8"))
+    records, counts = collect_records(source, data)
+    policy = load_policy(root)
+    warnings = []
+    groups = model_budgets(records, policy, warnings)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    # Failed validation never leaves a partially accepted destination.
+    with tempfile.TemporaryDirectory(dir=output.parent) as temp:
+        stage = Path(temp) / "bundle"
+        stage.mkdir()
+        source_hash = write_bundle(source, stage, root, data, records)
+        budgets = bundle_budgets(stage, policy, groups, records, warnings)
+        if output.exists():
+            output.rmdir()
+        stage.rename(output)
     return {
         "count": len(records),
         "classes": dict(counts),
-        "data_bytes": (output / "cell-catalog-data.js").stat().st_size,
-        "source_catalog_sha256": payload["sourceCatalogSha256"],
+        "data_bytes": budgets["runtime_manifest_bytes"],
+        "source_catalog_sha256": source_hash,
+        **budgets,
     }
 
 

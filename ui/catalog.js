@@ -101,7 +101,7 @@ const CellCatalogUI = {
     app.spriteStatus.textContent = "Загрузка модели: " + sample.id;
     try {
       const image = new Image();
-      image.src = sample.dataUrl;
+      image.src = new URL(sample.spritePath, document.baseURI).href;
       await image.decode();
       if (generation !== app.spriteGeneration) return;
       if (image.naturalWidth !== sample.width || image.naturalHeight !== sample.height)
