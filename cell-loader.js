@@ -7,7 +7,7 @@ const CellLoader = {
   },
   define(deps) {
     const path = document.currentScript?.dataset.cellModule;
-    if (!this.valid(path) || !Array.isArray(deps) || deps.some(d => !this.valid(d))) {
+    if (!this.valid(path) || !Array.isArray(deps) || deps.some((d) => !this.valid(d))) {
       throw Error("Invalid local module declaration");
     }
     if (this.definitions.has(path)) throw Error("Duplicate module: " + path);
@@ -27,6 +27,6 @@ const CellLoader = {
       script.onerror = () => reject(Error("Cannot load module: " + path));
       document.head.appendChild(script);
     });
-    await Promise.all((this.definitions.get(path) || []).map(dep => this.load(dep)));
+    await Promise.all((this.definitions.get(path) || []).map((dep) => this.load(dep)));
   },
 };

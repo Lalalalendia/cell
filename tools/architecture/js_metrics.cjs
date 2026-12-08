@@ -52,19 +52,28 @@ function literalImport(node, result) {
 }
 
 function scanLoaderCall(node, result) {
-  if(node.type!=="CallExpression" || node.callee.type!=="MemberExpression" || node.callee.object.name!=="CellLoader")return;
-  const name=node.callee.property.name;
-  if(name!=="load" && name!=="define")return;
-  const arg=node.arguments[0],items=name==="define"?arg?.elements:[arg];
-  if(!Array.isArray(items)){result.dynamicImports++;return;}
-  for(const item of items){
-    if(typeof item?.value!=="string")result.dynamicImports++;
-    else result.imports.add("cell-root:"+item.value);
+  if (
+    node.type !== "CallExpression" ||
+    node.callee.type !== "MemberExpression" ||
+    node.callee.object.name !== "CellLoader"
+  )
+    return;
+  const name = node.callee.property.name;
+  if (name !== "load" && name !== "define") return;
+  const arg = node.arguments[0],
+    items = name === "define" ? arg?.elements : [arg];
+  if (!Array.isArray(items)) {
+    result.dynamicImports++;
+    return;
+  }
+  for (const item of items) {
+    if (typeof item?.value !== "string") result.dynamicImports++;
+    else result.imports.add("cell-root:" + item.value);
   }
 }
 
 function scanNode(node, result, offset) {
-  scanLoaderCall(node,result);
+  scanLoaderCall(node, result);
   if (FUNCTION.has(node.type)) {
     result.functions.push({
       line: node.loc.start.line + offset,

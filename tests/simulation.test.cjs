@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const {loadGame}=require("./load-game.cjs");
-const sandbox=loadGame();
+const { loadGame } = require("./load-game.cjs");
+const sandbox = loadGame();
 const fresh = () => sandbox.createSimulation({ random: () => 0.5 });
 test("spawns 12 bacteria", () => {
   assert.equal(fresh().state.bacteria.length, 12);

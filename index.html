@@ -1,30 +1,171 @@
 <!doctype html>
 <html lang="ru">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CELL — клетки крови</title>
-<link rel="stylesheet" href="cell.css"></head>
-<body><main>
-<header><h1>CELL / <span id="activeClass">Нейтрофил</span></h1><small>Прототип 0.8 · функции клеток</small></header>
-<section id="catalogPanel" class="stat"><label>Тип клетки <select id="classSelect" disabled><option value="neutrophil">Нейтрофил</option></select></label><label>Экземпляр <select id="specimenSelect" disabled><option value="">Схема / свой PNG</option></select></label><label id="lymphRolePanel" hidden>Учебная роль лимфоцита <select id="lymphRole"><option value="b">B-клетка</option><option value="cd8">CD8⁺ T-клетка</option><option value="nk">NK-клетка</option></select></label><p id="lymphNote" class="hint note" hidden>Фотография размечена только как лимфоцит. Подтип по ней не установлен; выбранная роль — учебная гипотеза, а не диагноз.</p><p id="monoModelNote" class="hint note" hidden>После дифференцировки показана схема макрофага. Выбранная фотография относится к исходному моноциту.</p></section>
-<div id="hud"><span class="stat"><span id="scoreLabel">Поглощено:</span> <strong id="score">0 / 12</strong></span><span class="stat">Время: <strong id="clock">0 с</strong></span><span class="stat"><span id="coolLabel">Готовность к фагоцитозу</span> <progress id="cool" max="1" value="1"></progress></span></div>
-<div id="viewBar"><label>Камера <select id="cameraMode"><option value="auto">Авто</option><option value="overview">Всё поле</option><option value="close">Крупный план</option></select></label><span id="viewInfo">Всё поле</span></div>
-<canvas id="field" tabindex="0" width="960" height="540" aria-label="Игровое поле: нейтрофил и бактерии"></canvas>
-<div id="controls"><button id="engulf">Фагоцитоз (пробел)</button><button id="degranulate" hidden disabled>Дегрануляция (пробел)</button><button id="histamine" hidden disabled>Высвободить гистамин (пробел)</button><button id="monoAction" hidden disabled>Диапедез (пробел)</button><button id="lymphAction" hidden disabled>Действие (пробел)</button><button id="auto" aria-pressed="false">Хемотаксис: выкл.</button><button id="reset">Начать заново</button></div>
-<p id="status" role="status">Приблизьтесь к бактерии и нажмите «Фагоцитоз».</p>
-<p class="hint" id="movementHelp">WASD / стрелки — движение. Если выбрано поле ввода или кнопка, нажмите на игровое поле для управления с клавиатуры. На телефоне или ПК можно нажать на поле, чтобы задать направление. Хемотаксис — условное автоматическое движение к ближайшей бактерии. Цветные зоны показывают условный химический сигнал.</p>
-<p id="spriteStatus" role="status">Используется схема.</p>
-<div id="appearance" class="stat"><label>Растровая модель (PNG с прозрачным фоном): <input id="spriteInput" type="file" accept="image/png"></label> <button id="clearSprite" type="button">Схематичная клетка</button><p class="hint">Можно открыть PNG из эксперимента MODEL-01. Файл остаётся на устройстве; он не загружается на сервер.</p></div>
-<details id="cellInfo"><summary>Сведения о клетке и источники</summary><p id="catalogStatus" class="hint">Каталог не подключён. Доступен исходный сценарий.</p><p id="classFacts"></p><p class="hint">Размеры — ориентиры для типа, не измерения конкретного фото. Игровая скорость условная. <a href="https://doi.org/10.1111/ijlh.12327">Морфология (ICSH)</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK563148/">Функции</a>.</p></details>
-<details><summary>Что моделирует игра</summary><p>Лимфоциты: B-сценарий предполагает соответствующий антиген и помощь T-хелпера; клональное размножение и созревание не моделируются. Антитела связывают антиген, но не уничтожают его сами. CD8⁺ T-клетка уже активирована; её TCR распознаёт соответствующий пептид–MHC I. NK-сценарий демонстрирует частный упрощённый баланс тормозных и активирующих сигналов, а не универсальное правило гибели клетки при низком MHC I. Фотографии не позволяют достоверно присвоить подтип; плазматическая клетка — схема. <a href="https://www.ncbi.nlm.nih.gov/books/NBK27142/">B-клетки</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK26926/">T-клетки</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6700470/">CD8 и NK</a>.</p><p>Моноцит: в условном очаге воспаления клетка проходит через эндотелий, получает тканевые сигналы и дифференцируется в макрофаг, который поглощает клеточные остатки. Не все моноциты становятся макрофагами, и не все макрофаги происходят из циркулирующих моноцитов. Моноциты также способны к фагоцитозу до дифференцировки. Секунды, размеры и количество остатков — игровые величины. <a href="https://doi.org/10.1038/nri3070">Рекрутирование моноцитов</a> · <a href="https://doi.org/10.1038/nri3671">Происхождение макрофагов</a>.</p><p>Базофил: в этом сценарии клетка уже сенсибилизирована, а аллерген условно связывает IgE на FcεRI. Высвобождение гистамина показано как увеличение проницаемости сосудистой стенки. Голубые маркеры обозначают дополнительный выход жидкости, а не клетки или молекулы в реальном масштабе. Реальная стенка сосуда не является непроницаемой до активации. Числа и длительность условны; усиление аллергии не является лечебной целью. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10219851/">Научный обзор</a>.</p><p>Эозинофил: локальное высвобождение гранулярных белков при контакте с условно активирующей поверхностью гельминта. Четыре порции и шкала повреждения — правила игры, не дозировка, количество гранул или доказательство гибели гельминта. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6168350/">Научный обзор</a> · <a href="https://academic.oup.com/jleukbio/article/116/6/1301/7732373">Гранулярные белки</a>.</p><p>Нейтрофил способен мигрировать к очагу воспаления по химическим сигналам и поглощать микроорганизмы. Игровая модель упрощает эти процессы: скорость, дальность, время восстановления и размеры объектов не являются измеренными биологическими величинами. Реальное уничтожение бактерий включает дополнительные внутриклеточные процессы.</p><p>По умолчанию используется процедурный рисунок. Импортированный PNG может содержать реальную клетку с удалённым фоном. При движении применяется ограниченная растровая деформация, а не физическая симуляция клеточной мембраны.</p></details>
-</main>
-<script src="cell-loader.js"></script>
-<script>
-globalThis.sim={state:{elapsed:0}};
-globalThis.activeSpecimen=null;
-CellLoader.load("app/main.js").then(()=>CellApp.start()).catch(error=>{
- document.getElementById("status").textContent="Ошибка запуска: "+error.message;
- console.error(error);
-});
-</script>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CELL — клетки крови</title>
+    <link rel="stylesheet" href="cell.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>CELL / <span id="activeClass">Нейтрофил</span></h1>
+        <small>Прототип 0.8 · функции клеток</small>
+      </header>
+      <section id="catalogPanel" class="stat">
+        <label
+          >Тип клетки
+          <select id="classSelect" disabled>
+            <option value="neutrophil">Нейтрофил</option>
+          </select></label
+        ><label
+          >Экземпляр
+          <select id="specimenSelect" disabled>
+            <option value="">Схема / свой PNG</option>
+          </select></label
+        ><label id="lymphRolePanel" hidden
+          >Учебная роль лимфоцита
+          <select id="lymphRole">
+            <option value="b">B-клетка</option>
+            <option value="cd8">CD8⁺ T-клетка</option>
+            <option value="nk">NK-клетка</option>
+          </select></label
+        >
+        <p id="lymphNote" class="hint note" hidden>
+          Фотография размечена только как лимфоцит. Подтип по ней не установлен; выбранная роль —
+          учебная гипотеза, а не диагноз.
+        </p>
+        <p id="monoModelNote" class="hint note" hidden>
+          После дифференцировки показана схема макрофага. Выбранная фотография относится к исходному
+          моноциту.
+        </p>
+      </section>
+      <div id="hud">
+        <span class="stat"
+          ><span id="scoreLabel">Поглощено:</span> <strong id="score">0 / 12</strong></span
+        ><span class="stat">Время: <strong id="clock">0 с</strong></span
+        ><span class="stat"
+          ><span id="coolLabel">Готовность к фагоцитозу</span>
+          <progress id="cool" max="1" value="1"></progress
+        ></span>
+      </div>
+      <div id="viewBar">
+        <label
+          >Камера
+          <select id="cameraMode">
+            <option value="auto">Авто</option>
+            <option value="overview">Всё поле</option>
+            <option value="close">Крупный план</option>
+          </select></label
+        ><span id="viewInfo">Всё поле</span>
+      </div>
+      <canvas
+        id="field"
+        tabindex="0"
+        width="960"
+        height="540"
+        aria-label="Игровое поле: нейтрофил и бактерии"
+      ></canvas>
+      <div id="controls">
+        <button id="engulf">Фагоцитоз (пробел)</button
+        ><button id="degranulate" hidden disabled>Дегрануляция (пробел)</button
+        ><button id="histamine" hidden disabled>Высвободить гистамин (пробел)</button
+        ><button id="monoAction" hidden disabled>Диапедез (пробел)</button
+        ><button id="lymphAction" hidden disabled>Действие (пробел)</button
+        ><button id="auto" aria-pressed="false">Хемотаксис: выкл.</button
+        ><button id="reset">Начать заново</button>
+      </div>
+      <p id="status" role="status">Приблизьтесь к бактерии и нажмите «Фагоцитоз».</p>
+      <p class="hint" id="movementHelp">
+        WASD / стрелки — движение. Если выбрано поле ввода или кнопка, нажмите на игровое поле для
+        управления с клавиатуры. На телефоне или ПК можно нажать на поле, чтобы задать направление.
+        Хемотаксис — условное автоматическое движение к ближайшей бактерии. Цветные зоны показывают
+        условный химический сигнал.
+      </p>
+      <p id="spriteStatus" role="status">Используется схема.</p>
+      <div id="appearance" class="stat">
+        <label
+          >Растровая модель (PNG с прозрачным фоном):
+          <input id="spriteInput" type="file" accept="image/png"
+        /></label>
+        <button id="clearSprite" type="button">Схематичная клетка</button>
+        <p class="hint">
+          Можно открыть PNG из эксперимента MODEL-01. Файл остаётся на устройстве; он не загружается
+          на сервер.
+        </p>
+      </div>
+      <details id="cellInfo">
+        <summary>Сведения о клетке и источники</summary>
+        <p id="catalogStatus" class="hint">Каталог не подключён. Доступен исходный сценарий.</p>
+        <p id="classFacts"></p>
+        <p class="hint">
+          Размеры — ориентиры для типа, не измерения конкретного фото. Игровая скорость условная.
+          <a href="https://doi.org/10.1111/ijlh.12327">Морфология (ICSH)</a> ·
+          <a href="https://www.ncbi.nlm.nih.gov/books/NBK563148/">Функции</a>.
+        </p>
+      </details>
+      <details>
+        <summary>Что моделирует игра</summary>
+        <p>
+          Лимфоциты: B-сценарий предполагает соответствующий антиген и помощь T-хелпера; клональное
+          размножение и созревание не моделируются. Антитела связывают антиген, но не уничтожают его
+          сами. CD8⁺ T-клетка уже активирована; её TCR распознаёт соответствующий пептид–MHC I.
+          NK-сценарий демонстрирует частный упрощённый баланс тормозных и активирующих сигналов, а
+          не универсальное правило гибели клетки при низком MHC I. Фотографии не позволяют
+          достоверно присвоить подтип; плазматическая клетка — схема.
+          <a href="https://www.ncbi.nlm.nih.gov/books/NBK27142/">B-клетки</a> ·
+          <a href="https://www.ncbi.nlm.nih.gov/books/NBK26926/">T-клетки</a> ·
+          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6700470/">CD8 и NK</a>.
+        </p>
+        <p>
+          Моноцит: в условном очаге воспаления клетка проходит через эндотелий, получает тканевые
+          сигналы и дифференцируется в макрофаг, который поглощает клеточные остатки. Не все
+          моноциты становятся макрофагами, и не все макрофаги происходят из циркулирующих моноцитов.
+          Моноциты также способны к фагоцитозу до дифференцировки. Секунды, размеры и количество
+          остатков — игровые величины.
+          <a href="https://doi.org/10.1038/nri3070">Рекрутирование моноцитов</a> ·
+          <a href="https://doi.org/10.1038/nri3671">Происхождение макрофагов</a>.
+        </p>
+        <p>
+          Базофил: в этом сценарии клетка уже сенсибилизирована, а аллерген условно связывает IgE на
+          FcεRI. Высвобождение гистамина показано как увеличение проницаемости сосудистой стенки.
+          Голубые маркеры обозначают дополнительный выход жидкости, а не клетки или молекулы в
+          реальном масштабе. Реальная стенка сосуда не является непроницаемой до активации. Числа и
+          длительность условны; усиление аллергии не является лечебной целью.
+          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10219851/">Научный обзор</a>.
+        </p>
+        <p>
+          Эозинофил: локальное высвобождение гранулярных белков при контакте с условно активирующей
+          поверхностью гельминта. Четыре порции и шкала повреждения — правила игры, не дозировка,
+          количество гранул или доказательство гибели гельминта.
+          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6168350/">Научный обзор</a> ·
+          <a href="https://academic.oup.com/jleukbio/article/116/6/1301/7732373"
+            >Гранулярные белки</a
+          >.
+        </p>
+        <p>
+          Нейтрофил способен мигрировать к очагу воспаления по химическим сигналам и поглощать
+          микроорганизмы. Игровая модель упрощает эти процессы: скорость, дальность, время
+          восстановления и размеры объектов не являются измеренными биологическими величинами.
+          Реальное уничтожение бактерий включает дополнительные внутриклеточные процессы.
+        </p>
+        <p>
+          По умолчанию используется процедурный рисунок. Импортированный PNG может содержать
+          реальную клетку с удалённым фоном. При движении применяется ограниченная растровая
+          деформация, а не физическая симуляция клеточной мембраны.
+        </p>
+      </details>
+    </main>
+    <script src="cell-loader.js"></script>
+    <script>
+      globalThis.sim = { state: { elapsed: 0 } };
+      globalThis.activeSpecimen = null;
+      CellLoader.load("app/main.js")
+        .then(() => CellApp.start())
+        .catch((error) => {
+          document.getElementById("status").textContent = "Ошибка запуска: " + error.message;
+          console.error(error);
+        });
+    </script>
+  </body>
+</html>
