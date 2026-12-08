@@ -140,74 +140,82 @@ def make_sheets(output, samples):
             draw.text((x+9,y+143),f"Nucleus/cell: {s['nucleus_area_fraction']:.2f} | {s['cell_pixels']} px",fill="#505b65",font=font)
         sheet.save(dest/(cell_type+".png"))
 
-def build_catalog(archive, attributes, output, per_class=20):
-    if not 1 <= per_class <= 100:
-        raise ValueError("per_class must be 1..100")
-    output=Path(output)
-    output.mkdir(parents=True,exist_ok=True)
-    if any(output.iterdir()):
-        raise ValueError("output must be empty")
-    with open(attributes,encoding="utf-8-sig",newline="") as f:
-        rows=list(csv.DictReader(f))
-    samples,rejected=[],[]
-    seen_ids,seen_photos=set(),set()
-    available=Counter(r["label"].strip().lower() for r in rows)
-    with tarfile.open(archive,"r:*") as tar:
-        members={}
-        for m in tar.getmembers():
-            if not m.isfile():
-                continue
-            name=PurePosixPath(m.name).name
-            if name in members:
-                raise ValueError("duplicate archive basename: "+name)
-            members[name]=m
-        for cell_type in CLASSES:
-            candidates=[r for r in rows if r["label"].strip().lower()==cell_type]
-            candidates.sort(key=lambda r: (sha256(("CELL-MODEL-02:"+r["img_name"]).encode()),r["img_name"]))
-            accepted=0
-            for row in candidates:
-                name=row["img_name"]
-                stem=Path(name).stem
-                mask_name=stem+"_mask.png"
-                try:
-                    require(PurePosixPath(name).name==name and "\\" not in name and name.lower().endswith(".jpg"),"invalid_filename")
-                    require(stem not in seen_ids,"duplicate_id")
-                    require(name in members and mask_name in members,"missing_pair")
-                    pb=read_member(tar,members[name])
-                    mb=read_member(tar,members[mask_name])
-                    photo_hash=sha256(pb)
-                    require(photo_hash not in seen_photos,"duplicate_photo")
-                    try:
-                        with Image.open(io.BytesIO(pb)) as photo, Image.open(io.BytesIO(mb)) as mask:
-                            sprite,meta=build_sprite(photo,mask,padding=PADDING)
-                            qa=audit(photo,mask,sprite,meta)
-                    except (OSError,ValueError) as exc:
-                        if isinstance(exc,Rejected):raise
-                        raise Rejected("invalid_image_or_mask: "+str(exc)) from exc
-                except Rejected as exc:
-                    rejected.append({"id":stem,"cell_type":cell_type,"reason":str(exc)})
-                    continue
-                folder=output/"cells"/cell_type
-                folder.mkdir(parents=True,exist_ok=True)
-                pp=folder/name
-                mp=folder/mask_name
-                sp=folder/(stem+"_sprite.png")
-                pp.write_bytes(pb)
-                mp.write_bytes(mb)
-                sprite.save(sp)
-                with Image.open(sp) as disk:
-                    require(all(b.getbbox() is None for b in ImageChops.difference(sprite,disk).split()),"png_roundtrip_mismatch")
-                record={"id":stem,"cell_type":cell_type,"photo":pp.relative_to(output).as_posix(),
-                    "mask":mp.relative_to(output).as_posix(),"sprite":sp.relative_to(output).as_posix(),
-                    "photo_sha256":photo_hash,"mask_sha256":sha256(mb),"sprite_sha256":file_sha256(sp),
-                    "annotation":row,"qa":qa,**meta}
-                samples.append(record)
-                seen_ids.add(stem)
-                seen_photos.add(photo_hash)
-                accepted+=1
-                if accepted==per_class:break
-            if accepted!=per_class:
-                raise RuntimeError(f"{cell_type}: accepted {accepted}/{per_class}; rejected {len(rejected)}")
+def archive_members(tar):
+    members={}
+    for m in tar.getmembers():
+        if not m.isfile():
+            continue
+        name=PurePosixPath(m.name).name
+        if name in members:
+            raise ValueError("duplicate archive basename: "+name)
+        members[name]=m
+    return members
+
+def read_candidate(tar, members, row, seen_ids, seen_photos):
+    name=row["img_name"]
+    stem=Path(name).stem
+    mask_name=stem+"_mask.png"
+    require(PurePosixPath(name).name==name and "\\" not in name and name.lower().endswith(".jpg"),"invalid_filename")
+    require(stem not in seen_ids,"duplicate_id")
+    require(name in members and mask_name in members,"missing_pair")
+    pb=read_member(tar,members[name])
+    mb=read_member(tar,members[mask_name])
+    photo_hash=sha256(pb)
+    require(photo_hash not in seen_photos,"duplicate_photo")
+    try:
+        with Image.open(io.BytesIO(pb)) as photo, Image.open(io.BytesIO(mb)) as mask:
+            sprite,meta=build_sprite(photo,mask,padding=PADDING)
+            qa=audit(photo,mask,sprite,meta)
+    except (OSError,ValueError) as exc:
+        if isinstance(exc,Rejected):raise
+        raise Rejected("invalid_image_or_mask: "+str(exc)) from exc
+    return pb, mb, photo_hash, sprite, meta, qa
+
+def save_candidate(output, cell_type, row, candidate):
+    name=row["img_name"]
+    stem=Path(name).stem
+    mask_name=stem+"_mask.png"
+    pb, mb, photo_hash, sprite, meta, qa = candidate
+    folder=output/"cells"/cell_type
+    folder.mkdir(parents=True,exist_ok=True)
+    pp=folder/name
+    mp=folder/mask_name
+    sp=folder/(stem+"_sprite.png")
+    pp.write_bytes(pb)
+    mp.write_bytes(mb)
+    sprite.save(sp)
+    with Image.open(sp) as disk:
+        require(all(b.getbbox() is None for b in ImageChops.difference(sprite,disk).split()),"png_roundtrip_mismatch")
+    record={"id":stem,"cell_type":cell_type,"photo":pp.relative_to(output).as_posix(),
+        "mask":mp.relative_to(output).as_posix(),"sprite":sp.relative_to(output).as_posix(),
+        "photo_sha256":photo_hash,"mask_sha256":sha256(mb),"sprite_sha256":file_sha256(sp),
+        "annotation":row,"qa":qa,**meta}
+    return record
+
+def select_class(tar, members, rows, output, cell_type, per_class, samples, rejected, seen_ids, seen_photos):
+    candidates=[r for r in rows if r["label"].strip().lower()==cell_type]
+    candidates.sort(key=lambda r: (sha256(("CELL-MODEL-02:"+r["img_name"]).encode()),r["img_name"]))
+    accepted=0
+    for row in candidates:
+        name=row["img_name"]
+        stem=Path(name).stem
+        mask_name=stem+"_mask.png"
+        try:
+            candidate=read_candidate(tar,members,row,seen_ids,seen_photos)
+        except Rejected as exc:
+            rejected.append({"id":stem,"cell_type":cell_type,"reason":str(exc)})
+            continue
+        record=save_candidate(output,cell_type,row,candidate)
+        photo_hash=record["photo_sha256"]
+        samples.append(record)
+        seen_ids.add(stem)
+        seen_photos.add(photo_hash)
+        accepted+=1
+        if accepted==per_class:break
+    if accepted!=per_class:
+        raise RuntimeError(f"{cell_type}: accepted {accepted}/{per_class}; rejected {len(rejected)}")
+
+def write_catalog(archive, attributes, output, samples, rejected, available):
     counts=Counter(s["cell_type"] for s in samples)
     manifest={"schema":1,"kind":"cell-raster-catalog","sources":{"archive":ARCHIVE_URL,"attributes":ATTRIBUTES_URL,
               "photos_doi":SOURCE_PHOTOS,"masks_doi":SOURCE_MASKS},
@@ -228,6 +236,24 @@ def build_catalog(archive, attributes, output, per_class=20):
     (output/"ATTRIBUTION.txt").write_text(ATTRIBUTION,encoding="utf-8")
     make_sheets(output,samples)
     return report
+
+def build_catalog(archive, attributes, output, per_class=20):
+    if not 1 <= per_class <= 100:
+        raise ValueError("per_class must be 1..100")
+    output=Path(output)
+    output.mkdir(parents=True,exist_ok=True)
+    if any(output.iterdir()):
+        raise ValueError("output must be empty")
+    with open(attributes,encoding="utf-8-sig",newline="") as f:
+        rows=list(csv.DictReader(f))
+    samples,rejected=[],[]
+    seen_ids,seen_photos=set(),set()
+    available=Counter(r["label"].strip().lower() for r in rows)
+    with tarfile.open(archive,"r:*") as tar:
+        members=archive_members(tar)
+        for cell_type in CLASSES:
+            select_class(tar,members,rows,output,cell_type,per_class,samples,rejected,seen_ids,seen_photos)
+    return write_catalog(archive,attributes,output,samples,rejected,available)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)

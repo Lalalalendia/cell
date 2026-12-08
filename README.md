@@ -95,3 +95,7 @@ See [architecture policy](docs/architecture.md). Source metrics use pinned forma
 ## ARCH-02: feature-first runtime
 
 The HTML is markup only, styles are separate, and local classic scripts declare their direct dependencies. The runtime loader supports file:// without build tooling; the static registry checks loader dependencies, and the offline packer copies the dependency closure. Five scenario modules, shared simulation engine, scene/player renderers, input, catalog, HUD and app composition are separated. Browser observation names are retained as read-only compatibility getters. Deterministic parity tests compare every state frame against the accepted baseline c2df24b for all seven roles. No rule changes or dataset migration.
+
+## ARCH-02b: remove the remaining legacy exceptions
+
+Cell catalog validation is decomposed into independent predicates; dataset processing separates candidate selection, decoding, audit, persistence and report construction. Browser regression runners retain their original assertions and evidence but delegate to bounded scenario/phase functions. No policy exemptions remain. Exact manifest and gameplay regressions are required before merge. Dataset/build budgets and CI duplication are handled by DATA-03 and CI-01.

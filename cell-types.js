@@ -1,6 +1,7 @@
 /* Class facts, gameplay behavior and visual specimens are independent. */
-(function(root){
-  'use strict';
+"use strict";
+{
+  const root=typeof globalThis==='undefined'?this:globalThis;
   const SIZE_SOURCE='https://doi.org/10.1111/ijlh.12327';
   const FUNCTION_SOURCE='https://www.ncbi.nlm.nih.gov/books/NBK563148/';
   const definitions=[
@@ -35,15 +36,24 @@
     if(!Object.hasOwn(CLASSES,id))throw Error('Unknown cell class: '+id);
     return CLASSES[id];
   }
+  function validIdentity(s,seen,hashes){
+    return /^[A-Za-z0-9_-]+$/.test(s.id)&&!seen.has(s.id)&&(/^[a-f0-9]{64}$/).test(s.sha256)&&!hashes.has(s.sha256);
+  }
+  function validDimensions(s){
+    return Number.isInteger(s.width)&&Number.isInteger(s.height)&&s.width>=1&&s.height>=1&&s.width<=2048&&s.height<=2048;
+  }
+  function validTexture(s){
+    return typeof s.dataUrl==='string'&&s.dataUrl.startsWith('data:image/png;base64,')&&s.dataUrl.length<=8*1024*1024;
+  }
+  function validNucleus(s){
+    return Number.isFinite(s.nucleusFraction)&&s.nucleusFraction>0&&s.nucleusFraction<1;
+  }
   function catalog(data){
     if(!data||data.schema!==1||!Array.isArray(data.samples)||!data.samples.length||data.samples.length>500)throw Error('Invalid runtime catalog');
     const seen=new Set(), hashes=new Set(), groups=Object.fromEntries(Object.keys(CLASSES).map(k=>[k,[]]));
     for(const s of data.samples){
       get(s.cellType);
-      if(!/^[A-Za-z0-9_-]+$/.test(s.id)||seen.has(s.id)||!(/^[a-f0-9]{64}$/).test(s.sha256)||hashes.has(s.sha256)
-          ||!Number.isInteger(s.width)||!Number.isInteger(s.height)||s.width<1||s.height<1||s.width>2048||s.height>2048
-          ||typeof s.dataUrl!=='string'||!s.dataUrl.startsWith('data:image/png;base64,')||s.dataUrl.length>8*1024*1024
-          ||!Number.isFinite(s.nucleusFraction)||s.nucleusFraction<=0||s.nucleusFraction>=1)throw Error('Invalid or duplicate specimen: '+s.id);
+      if(!validIdentity(s,seen,hashes)||!validDimensions(s)||!validTexture(s)||!validNucleus(s))throw Error('Invalid or duplicate specimen: '+s.id);
       seen.add(s.id);hashes.add(s.sha256);groups[s.cellType].push(Object.freeze({...s}));
     }
     const size=groups.neutrophil.length;
@@ -54,4 +64,4 @@
   const api={CLASSES,BEHAVIORS,LYMPH_ROLES,SIZE_SOURCE,FUNCTION_SOURCE,get,getLymphRole,catalog};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.CellTypes=api;
-})(typeof globalThis==='undefined'?this:globalThis);
+}
