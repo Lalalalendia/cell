@@ -1,0 +1,105 @@
+"""ATLAS-04 actual offline reference acceptance, using existing Chromium install."""
+
+import argparse
+import json
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+from tests.atlas_browser import read_catalog, NAMES
+
+
+def verify_pair(page, row):
+    expect(page.locator("#refStatus")).to_have_attribute("data-state", "ready")
+    expect(page.locator("#refImages")).to_be_visible()
+    images = page.locator("#refImages img")
+    expect(images).to_have_count(2)
+    assert images.nth(0).get_attribute("src") == row["photoPath"]
+    assert images.nth(1).get_attribute("src") == row["spritePath"]
+    assert images.evaluate_all("(imgs)=>imgs.map(i=>[i.naturalWidth,i.naturalHeight])") == [
+        [row["photoWidth"], row["photoHeight"]],
+        [row["width"], row["height"]],
+    ]
+    expect(page.locator("#refMetadata")).to_contain_text(row["id"])
+
+
+def verify_classes(page, rows, output):
+    visited = set()
+    for cell, name in NAMES.items():
+        page.locator("#refClass").select_option(cell)
+        expect(page.locator("#refName")).to_have_text(name)
+        expect(page.locator("#refRoles li")).to_have_count(3 if cell == "lymphocyte" else 1)
+        for field in ("refSize", "refNucleus", "refCytoplasm", "refClue", "refCaution", "refFunction", "refGameCaution"):
+            expect(page.locator("#" + field)).not_to_be_empty()
+        group = [r for r in rows if r["cellType"] == cell]
+        expect(page.locator("#refSpecimen option")).to_have_count(20)
+        expect(page.locator("#refPrev")).to_be_disabled()
+        for row in group:
+            page.locator("#refSpecimen").select_option(row["id"])
+            verify_pair(page, row)
+            visited.add(row["id"])
+        expect(page.locator("#refNext")).to_be_disabled()
+        page.locator("#refPrev").click()
+        verify_pair(page, group[-2])
+        page.locator("#refNext").click()
+        verify_pair(page, group[-1])
+        page.screenshot(path=str(output / (cell + ".png")), full_page=True)
+    assert len(visited) == 100
+    print("PROOF ATLAS04-PAIRS 100/100 pairs; 5/5 classes; 7/7 roles", flush=True)
+
+
+def verify_mobile(page, rows, output):
+    page.set_viewport_size({"width": 320, "height": 760})
+    page.locator("#refClass").select_option("lymphocyte")
+    row = next(r for r in rows if r["cellType"] == "lymphocyte")
+    verify_pair(page, row)
+    page.wait_for_function("document.documentElement.scrollWidth <= window.innerWidth")
+    page.screenshot(path=str(output / "mobile.png"), full_page=True)
+    expect(page.locator("#refCaution")).to_contain_text("B-, T- или NK-подтип")
+    print("PROOF ATLAS04-MOBILE 320px, subtype caveat, navigation", flush=True)
+
+
+def verify_source_checkout(browser, output):
+    page = browser.new_page(viewport={"width": 320, "height": 760})
+    page.goto((Path(__file__).resolve().parents[1] / "reference.html").as_uri())
+    expect(page.locator("#refStatus")).to_have_attribute("data-state", "unavailable")
+    page.locator("#refClass").select_option("monocyte")
+    expect(page.locator("#refName")).to_have_text("Моноцит")
+    expect(page.locator("#refSpecimen")).to_be_disabled()
+    expect(page.locator("#refImages")).to_be_hidden()
+    expect(page.locator("#refFunction")).not_to_be_empty()
+    page.screenshot(path=str(output / "no-catalog.png"), full_page=True)
+    page.close()
+    print("PROOF ATLAS04-NO-CATALOG class facts usable without images", flush=True)
+
+
+def run(bundle, output):
+    rows = read_catalog(bundle)
+    output.mkdir(parents=True, exist_ok=True)
+    errors, external = [], []
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True)
+        page = browser.new_page(viewport={"width": 1280, "height": 900})
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.on("request", lambda r: external.append(r.url) if r.url.startswith(("http:", "https:")) else None)
+        page.goto((bundle / "atlas.html").resolve().as_uri())
+        page.locator('a[href="reference.html"]').click()
+        expect(page.locator("#refStatus")).to_have_attribute("data-state", "ready")
+        verify_classes(page, rows, output)
+        verify_mobile(page, rows, output)
+        page.locator('a[href="index.html"]').click()
+        expect(page.locator("#classSelect")).to_be_enabled()
+        page.locator('a[href="reference.html"]').click()
+        expect(page.locator("#refStatus")).to_have_attribute("data-state", "ready")
+        verify_source_checkout(browser, output)
+        browser.close()
+    assert not errors, errors
+    assert not external, external
+    (output / "report.json").write_text(json.dumps({"pairs": 100, "classes": 5, "roles": 7, "mobile": 320, "no_catalog": True, "browser_errors": errors, "external_requests": external}, indent=2), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("bundle", type=Path)
+    p.add_argument("output", type=Path)
+    a = p.parse_args()
+    run(a.bundle, a.output)
