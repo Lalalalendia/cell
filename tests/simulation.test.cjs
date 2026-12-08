@@ -1,13 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
-const vm = require("node:vm");
-const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-const source = html.match(/<script id="simulation">([\s\S]*?)<\/script>/)[1];
-const sandbox = { CellTypes: require("../cell-types.js") };
-vm.createContext(sandbox);
-vm.runInContext(source, sandbox);
+const {loadGame}=require("./load-game.cjs");
+const sandbox=loadGame();
 const fresh = () => sandbox.createSimulation({ random: () => 0.5 });
 test("spawns 12 bacteria", () => {
   assert.equal(fresh().state.bacteria.length, 12);

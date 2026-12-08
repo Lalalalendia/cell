@@ -91,3 +91,7 @@ Camera modes: Auto (desktop overview, close-up on viewports <=600 CSS px), Whole
 ## ARCH-01: repository rules
 
 See [architecture policy](docs/architecture.md). Source metrics use pinned formatters and AST, explicit module registry and frozen legacy blob exceptions. The existing CELL CI enforces them. Architecture-only package; existing scenarios and model generation unchanged.
+
+## ARCH-02: feature-first runtime
+
+The HTML is markup only, styles are separate, and local classic scripts declare their direct dependencies. The runtime loader supports file:// without build tooling; the static registry checks loader dependencies, and the offline packer copies the dependency closure. Five scenario modules, shared simulation engine, scene/player renderers, input, catalog, HUD and app composition are separated. Browser observation names are retained as read-only compatibility getters. Deterministic parity tests compare every state frame against the accepted baseline c2df24b for all seven roles. No rule changes or dataset migration.

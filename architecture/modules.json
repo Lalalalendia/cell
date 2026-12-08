@@ -5,10 +5,9 @@
       "layer": "entry",
       "exports": [],
       "deps": [
-        "cell-raster.js",
-        "cell-camera.js",
-        "cell-types.js",
-        "cell-catalog-data.js"
+        "cell.css",
+        "cell-loader.js",
+        "app/main.js"
       ]
     },
     "cell-raster.js": {
@@ -58,6 +57,217 @@
         "tools/build_models.py",
         "tools/build_catalog.py"
       ]
+    },
+    "cell-loader.js": {
+      "layer": "core",
+      "exports": [
+        "CellLoader"
+      ],
+      "deps": []
+    },
+    "game/math.js": {
+      "layer": "core",
+      "exports": [
+        "CellMath"
+      ],
+      "deps": [
+        "cell-loader.js"
+      ]
+    },
+    "game/scenarios/neutrophil.js": {
+      "layer": "scenario",
+      "exports": [
+        "CellNeutrophil"
+      ],
+      "deps": [
+        "cell-loader.js",
+        "game/math.js"
+      ],
+      "feature": "neutrophil"
+    },
+    "game/scenarios/eosinophil.js": {
+      "layer": "scenario",
+      "exports": [
+        "CellEosinophil"
+      ],
+      "deps": [
+        "cell-loader.js",
+        "game/math.js"
+      ],
+      "feature": "eosinophil"
+    },
+    "game/scenarios/basophil.js": {
+      "layer": "scenario",
+      "exports": [
+        "CellBasophil"
+      ],
+      "deps": [
+        "cell-loader.js",
+        "game/math.js"
+      ],
+      "feature": "basophil"
+    },
+    "game/scenarios/monocyte.js": {
+      "layer": "scenario",
+      "exports": [
+        "CellMonocyte"
+      ],
+      "deps": [
+        "cell-loader.js",
+        "game/math.js"
+      ],
+      "feature": "monocyte"
+    },
+    "game/scenarios/lymphocyte.js": {
+      "layer": "scenario",
+      "exports": [
+        "CellLymphocyte"
+      ],
+      "deps": [
+        "cell-loader.js",
+        "cell-types.js",
+        "game/math.js"
+      ],
+      "feature": "lymphocyte"
+    },
+    "game/engine.js": {
+      "layer": "game",
+      "exports": [
+        "CellSimulation"
+      ],
+      "deps": [
+        "cell-loader.js",
+        "cell-types.js",
+        "game/math.js",
+        "game/scenarios/neutrophil.js",
+        "game/scenarios/eosinophil.js",
+        "game/scenarios/basophil.js",
+        "game/scenarios/monocyte.js",
+        "game/scenarios/lymphocyte.js"
+      ]
+    },
+    "render/lymphocyte.js": {
+      "layer": "render",
+      "exports": [
+        "CellRenderLymphocyte"
+      ],
+      "deps": [
+        "cell-loader.js"
+      ]
+    },
+    "render/monocyte.js": {
+      "layer": "render",
+      "exports": [
+        "CellRenderMonocyte"
+      ],
+      "deps": [
+        "cell-loader.js"
+      ]
+    },
+    "render/basophil.js": {
+      "layer": "render",
+      "exports": [
+        "CellRenderBasophil"
+      ],
+      "deps": [
+        "cell-loader.js"
+      ]
+    },
+    "render/neutrophil.js": {
+      "layer": "render",
+      "exports": [
+        "CellRenderNeutrophil"
+      ],
+      "deps": [
+        "cell-loader.js"
+      ]
+    },
+    "render/eosinophil.js": {
+      "layer": "render",
+      "exports": [
+        "CellRenderEosinophil"
+      ],
+      "deps": [
+        "cell-loader.js"
+      ]
+    },
+    "render/player.js": {
+      "layer": "render",
+      "exports": [
+        "CellRenderPlayer"
+      ],
+      "deps": [
+        "cell-loader.js",
+        "cell-raster.js"
+      ]
+    },
+    "render/scene.js": {
+      "layer": "render",
+      "exports": [
+        "CellScene"
+      ],
+      "deps": [
+        "cell-loader.js",
+        "cell-camera.js",
+        "render/player.js",
+        "render/neutrophil.js",
+        "render/eosinophil.js",
+        "render/basophil.js",
+        "render/monocyte.js",
+        "render/lymphocyte.js"
+      ]
+    },
+    "ui/catalog.js": {
+      "layer": "ui",
+      "exports": [
+        "CellCatalogUI"
+      ],
+      "deps": [
+        "cell-loader.js",
+        "cell-types.js",
+        "cell-catalog-data.js"
+      ]
+    },
+    "ui/input.js": {
+      "layer": "ui",
+      "exports": [
+        "CellInput"
+      ],
+      "deps": [
+        "cell-loader.js",
+        "cell-camera.js"
+      ]
+    },
+    "ui/hud.js": {
+      "layer": "ui",
+      "exports": [
+        "CellHud"
+      ],
+      "deps": [
+        "cell-loader.js",
+        "cell-types.js"
+      ]
+    },
+    "app/main.js": {
+      "layer": "app",
+      "exports": [
+        "CellApp"
+      ],
+      "deps": [
+        "cell-loader.js",
+        "cell-types.js",
+        "cell-camera.js",
+        "game/engine.js",
+        "render/scene.js",
+        "ui/catalog.js",
+        "ui/input.js",
+        "ui/hud.js"
+      ]
+    },
+    "cell.css": {
+      "layer": "ui",
+      "exports": [],
+      "deps": []
     }
   }
 }
