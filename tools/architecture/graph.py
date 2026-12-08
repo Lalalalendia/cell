@@ -25,6 +25,11 @@ def module_paths(paths):
 
 
 def resolve_import(owner, spec, registry):
+    if spec.startswith("cell-root:"):
+        target = spec.removeprefix("cell-root:")
+        if target not in registry:
+            raise ValueError(f"{owner}: unresolved or unregistered module {target}")
+        return target
     if owner.endswith(".py"):
         relative = spec.startswith(".")
         if relative:

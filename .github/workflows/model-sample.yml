@@ -4,6 +4,13 @@ on:
     paths:
       - 'tools/build_models.py'
       - 'index.html'
+      - 'cell.css'
+      - 'cell-loader.js'
+      - 'app/**'
+      - 'game/**'
+      - 'render/**'
+      - 'ui/**'
+      - 'architecture/modules.json'
       - 'cell-raster.js'
       - 'cell-camera.js'
       - 'cell-types.js'
