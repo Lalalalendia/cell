@@ -205,6 +205,25 @@
   function validNucleus(s) {
     return Number.isFinite(s.nucleusFraction) && s.nucleusFraction > 0 && s.nucleusFraction < 1;
   }
+  function reviewMode(data) {
+    const mode = data.expertReview ?? "pending";
+    if (mode === "pending") return mode;
+    if (
+      mode !== "imported" ||
+      ![data.sourceCatalogSha256, data.reviewSha256, data.historyCatalogSha256].every(
+        (hash) => typeof hash === "string" && /^[a-f0-9]{64}$/.test(hash),
+      ) ||
+      data.historyCatalogSha256 === data.sourceCatalogSha256 ||
+      data.compatibleHistoryCatalog
+    )
+      throw Error("Invalid imported review metadata");
+    return mode;
+  }
+  function reviewText(mode) {
+    return mode === "imported"
+      ? "Набор по импортированным заключениям; квалификация проверяющего независимо не подтверждена."
+      : "Экспериментальный набор: морфологическая экспертиза ожидается.";
+  }
   function catalog(data) {
     if (
       !data ||
@@ -238,6 +257,7 @@
       groups: Object.freeze(groups),
       count: data.samples.length,
       perClass: size,
+      expertReview: reviewMode(data),
     });
   }
   const api = {
@@ -248,6 +268,7 @@
     FUNCTION_SOURCE,
     get,
     getLymphRole,
+    reviewText,
     catalog,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

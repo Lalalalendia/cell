@@ -15,6 +15,7 @@ const CellAtlasPage = {
       "atlasStorage",
       "atlasHistoryReset",
       "atlasExplanation",
+      "atlasReviewStatus",
       "atlasFeatures",
       "atlasContrast",
     ];
@@ -22,7 +23,12 @@ const CellAtlasPage = {
     app.generation = 0;
     try {
       app.catalog = CellTypes.catalog(globalThis.CELL_CATALOG);
-      app.catalogId = globalThis.CELL_CATALOG.sourceCatalogSha256;
+      app.catalogId =
+        app.catalog.expertReview === "imported"
+          ? globalThis.CELL_CATALOG.historyCatalogSha256
+          : globalThis.CELL_CATALOG.sourceCatalogSha256;
+      app.atlasReviewStatus.textContent = CellTypes.reviewText(app.catalog.expertReview);
+      app.atlasReviewStatus.dataset.mode = app.catalog.expertReview;
       try {
         app.storage = globalThis.localStorage;
       } catch {
@@ -255,7 +261,9 @@ const CellAtlasPage = {
     }
     app.atlasFeedback.textContent =
       (id === q.correct ? "Верно. " : "Неверно. ") +
-      "Ответ по разметке датасета: " +
+      (app.catalog.expertReview === "imported"
+        ? "Ответ по импортированному заключению: "
+        : "Ответ по разметке датасета: ") +
       this.name(q.target.cellType) +
       ".";
     app.atlasNext.textContent =

@@ -11,6 +11,7 @@ from PIL import Image
 from tools.build_catalog import CLASSES
 from tools.build_models import file_sha256
 from tools.catalog_profile import compatible_history
+from tools.review_import import import_review
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -165,7 +166,7 @@ def copy_models(source, output, data, records):
                 raise ValueError("packaged image hash or size mismatch")
 
 
-def write_bundle(source, output, root, data, records):
+def write_bundle(source, output, root, data, records, receipt=None):
     copy_app(root, output)
     copy_models(source, output, data, records)
     payload = {
@@ -175,9 +176,17 @@ def write_bundle(source, output, root, data, records):
         "sourceCatalogSha256": file_sha256(source / "catalog.json"),
         "expertReview": "pending",
     }
-    previous = compatible_history(data["samples"], payload["sourceCatalogSha256"])
-    if previous:
-        payload["compatibleHistoryCatalog"] = previous
+    if receipt is not None:
+        payload["expertReview"] = "imported"
+        payload["reviewSha256"] = receipt["review_csv_sha256"]
+        payload["historyCatalogSha256"] = receipt["history_catalog_sha256"]
+        (output / "REVIEW_RECEIPT.json").write_text(
+            json.dumps(receipt, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+    else:
+        previous = compatible_history(data["samples"], payload["sourceCatalogSha256"])
+        if previous:
+            payload["compatibleHistoryCatalog"] = previous
     (output / "cell-catalog-data.js").write_text(
         "globalThis.CELL_CATALOG = "
         + json.dumps(payload, ensure_ascii=True, separators=(",", ":"))
@@ -187,7 +196,12 @@ def write_bundle(source, output, root, data, records):
     shutil.copyfile(source / "ATTRIBUTION.txt", output / "ATTRIBUTION.txt")
     shutil.copyfile(source / "catalog.json", output / "SOURCE_CATALOG.json")
     (output / "README.txt").write_text(
-        "CELL: extract all files to one directory and open index.html in Chromium or another modern browser. No server, internet or installation required. Keep assets/models with the game. Images are loaded from local PNG files only as selected. Five classes and seven educational roles. Generic lymphocyte photographs are not subtype-identified. Camera Auto follows the cell on narrow screens; select overview to navigate the whole field. SOURCE_CATALOG.json refers to the full model catalog artifact; the atlas uses the original source photos, and masks remain in the full model artifact. Open atlas.html for identification exercises and reference.html for the class reference. Expert morphology review pending. See ATTRIBUTION.txt.\n",
+        "CELL: extract all files to one directory and open index.html in Chromium or another modern browser. No server, internet or installation required. Keep assets/models with the game. Images are loaded from local PNG files only as selected. Five classes and seven educational roles. Generic lymphocyte photographs are not subtype-identified. Camera Auto follows the cell on narrow screens; select overview to navigate the whole field. SOURCE_CATALOG.json refers to the full model catalog artifact; the atlas uses the original source photos, and masks remain in the full model artifact. Open atlas.html for identification exercises and reference.html for the class reference. See ATTRIBUTION.txt.\n"
+        + (
+            "Experimental catalog: morphology review pending.\n"
+            if receipt is None
+            else "Review-filtered bundle: imported human declarations, not independently authenticated. Only selected accepted specimens are packaged; SOURCE_CATALOG.json is the complete provenance manifest. REVIEW_RECEIPT.json lists selection and exclusions. Not for diagnosis.\n"
+        ),
         encoding="utf-8",
     )
     return payload["sourceCatalogSha256"]
@@ -197,7 +211,12 @@ def bundle_budgets(output, root, policy, model_groups, records, warnings):
     bounds = policy["buildBudgets"]
     manifest_sizes = {
         name: (output / name).stat().st_size
-        for name in ("cell-catalog-data.js", "SOURCE_CATALOG.json")
+        for name in (
+            "cell-catalog-data.js",
+            "SOURCE_CATALOG.json",
+            "REVIEW_RECEIPT.json",
+        )
+        if (output / name).is_file()
     }
     for name, size in manifest_sizes.items():
         check_limit(name, size, bounds["manifestBytes"], warnings)
@@ -226,13 +245,22 @@ def bundle_budgets(output, root, policy, model_groups, records, warnings):
     }
 
 
-def package(catalog_dir, output, root=ROOT):
+def package(catalog_dir, output, root=ROOT, review=None):
     source = Path(catalog_dir).resolve()
     output = Path(output)
     if output.exists() and any(output.iterdir()):
         raise ValueError("output must be empty")
     data = json.loads((source / "catalog.json").read_text(encoding="utf-8"))
     records, counts = collect_records(source, data)
+    receipt = None
+    if review is not None:
+        samples, receipt = import_review(
+            review, data["samples"], file_sha256(source / "catalog.json")
+        )
+        selected = set(receipt["selected_ids"])
+        records = [r for r in records if r["id"] in selected]
+        counts = Counter(r["cellType"] for r in records)
+        data = {**data, "samples": samples}
     policy = load_policy(root)
     warnings = []
     groups = model_budgets(records, policy, warnings)
@@ -241,7 +269,7 @@ def package(catalog_dir, output, root=ROOT):
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
         stage = Path(temp) / "bundle"
         stage.mkdir()
-        source_hash = write_bundle(source, stage, root, data, records)
+        source_hash = write_bundle(source, stage, root, data, records, receipt)
         budgets = bundle_budgets(stage, root, policy, groups, records, warnings)
         if output.exists():
             output.rmdir()
@@ -251,6 +279,8 @@ def package(catalog_dir, output, root=ROOT):
         "classes": dict(counts),
         "data_bytes": budgets["runtime_manifest_bytes"],
         "source_catalog_sha256": source_hash,
+        "review_mode": "experimental" if receipt is None else "imported_review",
+        **({"review_receipt": receipt} if receipt is not None else {}),
         **budgets,
     }
 
@@ -259,5 +289,10 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("catalog")
     p.add_argument("output")
+    p.add_argument(
+        "--review",
+        type=Path,
+        help="Build a separate balanced bundle from completed review CSV",
+    )
     a = p.parse_args()
-    print(json.dumps(package(a.catalog, a.output), ensure_ascii=False))
+    print(json.dumps(package(a.catalog, a.output, review=a.review), ensure_ascii=False))

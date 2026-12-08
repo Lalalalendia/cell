@@ -89,3 +89,22 @@ test("schema 2 rejects old inline catalogs and accepts exact texture budget", ()
   rows[0].spriteBytes = 512000;
   assert.equal(t.catalog({ schema: 2, samples: rows }).count, 5);
 });
+
+test("review metadata never defaults to imported or shares experimental history", () => {
+  const data = { schema: 2, samples: samples() };
+  assert.equal(t.catalog(data).expertReview, "pending");
+  assert.throws(() => t.catalog({ ...data, expertReview: "approved" }));
+  const imported = {
+    ...data,
+    expertReview: "imported",
+    sourceCatalogSha256: "a".repeat(64),
+    reviewSha256: "b".repeat(64),
+    historyCatalogSha256: "c".repeat(64),
+  };
+  assert.equal(t.catalog(imported).expertReview, "imported");
+  assert.throws(() =>
+    t.catalog({ ...imported, historyCatalogSha256: imported.sourceCatalogSha256 }),
+  );
+  assert.throws(() => t.catalog({ ...imported, reviewSha256: "invalid" }));
+  assert.throws(() => t.catalog({ ...imported, compatibleHistoryCatalog: "d".repeat(64) }));
+});

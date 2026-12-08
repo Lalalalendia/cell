@@ -137,7 +137,9 @@ const CellCatalogUI = {
         app.runtimeCatalog.count +
         " моделей, по " +
         app.runtimeCatalog.perClass +
-        " на тип. Морфологическая экспертиза ожидается. Источник и лицензии — ATTRIBUTION.txt.";
+        " на тип. " +
+        CellTypes.reviewText(app.runtimeCatalog.expertReview) +
+        " Источник и лицензии — ATTRIBUTION.txt.";
       this.sync(app);
       this.select(app, "neutrophil", app.runtimeCatalog.groups.neutrophil[0].id);
     } catch (e) {

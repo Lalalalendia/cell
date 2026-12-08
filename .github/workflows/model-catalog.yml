@@ -99,6 +99,7 @@ jobs:
         run: |
           python -m tests.atlas_browser /tmp/cell-game /tmp/cell-atlas-evidence
           python -m tests.reference_browser /tmp/cell-game /tmp/cell-atlas-evidence/reference
+          python -m tests.review_browser
       - uses: actions/upload-artifact@v4
         if: always()
         with:

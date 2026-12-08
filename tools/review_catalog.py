@@ -174,11 +174,14 @@ def generate(catalog_dir):
         "Open the original photograph, indexed mask and segmented PNG at full resolution; "
         "class sheets are navigation aids, not substitutes for full-size review. "
         "Check dataset class label, retained cell boundary, nucleus/cytoplasm, excluded adjacent objects and artifacts. "
-        "Fill reviewer, label_assessment (agree/disagree/uncertain), mask_assessment (adequate/needs_correction/uncertain), "
-        "decision (accept/reject/uncertain), notes and expert_status only after human review. "
+        "Set expert_status=reviewed and fill reviewer, label_assessment (agree/disagree/uncertain), "
+        "mask_assessment (adequate/needs_correction/uncertain), decision (accept/reject/uncertain) only after human review. "
+        "Accept requires agree and adequate; reject/uncertain requires notes. Leave all conclusion fields empty for pending rows. "
         "All rows begin pending. Priority reasons are relative technical review cues, not abnormality or diagnostic labels. "
         "Compare distributions of upstream annotations in REVIEW_SUMMARY.json; they are not independently validated. "
-        "Keep catalog hash and asset hashes unchanged. This template does not import decisions into the game.\n",
+        "Keep all rows, catalog hash, paths and asset hashes unchanged. To build a separate review-filtered bundle: "
+        "python -m tools.pack_game CATALOG OUTPUT --review COMPLETED.csv. "
+        "The importer validates declarations, not reviewer credentials; no automatic expert approval.\n",
         encoding="utf-8",
     )
     return summary
