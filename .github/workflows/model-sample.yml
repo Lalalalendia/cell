@@ -1,16 +1,19 @@
-name: MODEL-01 real raster sample
+name: MODEL-01 / SIM-02 real raster browser
 on:
   push:
     paths:
       - 'tools/build_models.py'
+      - 'index.html'
+      - 'cell-raster.js'
+      - 'tests/browser_smoke.py'
       - '.github/workflows/model-sample.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   sample:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,4 +33,17 @@ jobs:
           name: real-neutrophil-sprites
           path: /tmp/cell-models/
           if-no-files-found: error
+          retention-days: 30
+      - name: Install pinned Chromium test environment
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Actual Chromium input, raster animation and screenshots
+        run: python tests/browser_smoke.py /tmp/cell-models /tmp/cell-browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sim-02-browser-evidence
+          path: /tmp/cell-browser/
+          if-no-files-found: warn
           retention-days: 30

@@ -40,3 +40,11 @@ Node.js 22: `node --test tests/simulation.test.cjs`. Тесты исполняю
 - Независимая визуальная и морфологическая проверка остаётся обязательной перед масштабированием. Фотографии пока не поставляются в самом приложении.
 
 Локальный запуск обработки: `python tools/build_models.py pbcseg_final_v1.tar attributes.csv output --limit 3`.
+
+## SIM-02: browser acceptance
+
+The existing real-sample workflow now launches pinned Playwright Chromium on Ubuntu 24.04. Three generated PNGs are opened through the actual file input; their checksums and canvas draw dimensions are verified. Keyboard, pointer/touch, deformation matrix, invalid import, switching back to the schematic model, range rejection, phagocytosis, completion, restart, and 320/390 px layouts are tested. The observer records real drawImage calls without intercepting game behavior. No production test hooks and no direct state mutations.
+- Browser evidence: `sim-02-browser-evidence` artifact (page/canvas screenshots, magnified details, JSON proof).
+- Local: `python -m pip install Pillow==11.3.0 playwright==1.51.0`, `python -m playwright install chromium`, `python tests/browser_smoke.py output browser-evidence`.
+- Game timing and cell sizes are still educational game parameters, not measured physiology.
+- Technical browser acceptance is separate from specialist morphology validation and release.
