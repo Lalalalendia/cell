@@ -48,7 +48,7 @@ const CellAtlasQuiz = {
       correct: target.id,
     };
   },
-  create(groups, mode, random = Math.random) {
+  create(groups, mode, random = Math.random, selected = null) {
     if (!this.modes.includes(mode)) throw Error("Unknown quiz mode");
     const classes = Object.keys(groups);
     if (
@@ -66,18 +66,30 @@ const CellAtlasQuiz = {
     )
       throw Error("Duplicate quiz specimens");
     const n = Math.min(2, ...classes.map((id) => groups[id].length));
-    const targets = this.shuffle(
-      classes.flatMap((id) => this.shuffle(groups[id], random).slice(0, n)),
-      random,
-    );
+    const targets = this.selectTargets(groups, all, n, selected, random);
     return {
       mode,
       questions: targets.map((row) => this.question(groups, row, mode, random)),
       index: 0,
       answer: null,
-      done: false,
+      done: targets.length === 0,
       stats: Object.fromEntries(classes.map((id) => [id, { attempted: 0, wrong: 0 }])),
     };
+  },
+  selectTargets(groups, all, n, selected, random) {
+    if (selected === null)
+      return this.shuffle(
+        Object.keys(groups).flatMap((id) => this.shuffle(groups[id], random).slice(0, n)),
+        random,
+      );
+    if (
+      !Array.isArray(selected) ||
+      selected.length > 10 ||
+      new Set(selected).size !== selected.length ||
+      selected.some((row) => !all.includes(row))
+    )
+      throw Error("Invalid selected targets");
+    return this.shuffle(selected, random);
   },
   current(session) {
     return session.done ? null : session.questions[session.index];
