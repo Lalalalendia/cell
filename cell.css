@@ -5,6 +5,12 @@
   --muted: #a9c1cb;
   --ink: #edf4f5;
   --accent: #a9d8bd;
+  --control: #213743;
+  --control-edge: #58737f;
+  --primary: #416455;
+  --primary-edge: #789f88;
+  --heading-size: 19px;
+  --target-size: 44px;
 }
 * {
   box-sizing: border-box;
@@ -24,11 +30,41 @@ main {
 }
 header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 6px 12px;
+  gap: 8px 16px;
   flex-wrap: wrap;
   margin-bottom: 12px;
+}
+.section-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.section-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target-size);
+  padding: 5px 12px;
+  color: var(--muted);
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: 600;
+  text-align: center;
+}
+.section-nav a[aria-current="page"] {
+  background: var(--control);
+  color: var(--ink);
+  box-shadow: inset 0 -2px var(--accent);
+}
+.section-nav a:hover {
+  color: var(--ink);
+  background: var(--control);
 }
 h1 {
   font-size: clamp(20px, 3vw, 27px);
@@ -74,10 +110,10 @@ a {
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  background: #213743;
+  background: var(--control);
   color: var(--ink);
   font: inherit;
-  border: 1px solid #58737f;
+  border: 1px solid var(--control-edge);
   border-radius: 6px;
   min-height: 36px;
   padding: 4px 7px;
@@ -146,19 +182,20 @@ progress {
 }
 #field:focus-visible,
 button:focus-visible,
-select:focus-visible {
+select:focus-visible,
+a:focus-visible {
   outline: 2px solid #a9e3bd;
   outline-offset: 2px;
 }
 button {
   background: #213742;
-  border: 1px solid #58737f;
+  border: 1px solid var(--control-edge);
   color: var(--ink);
   padding: 10px 14px;
   border-radius: 7px;
   font: inherit;
   cursor: pointer;
-  min-height: 44px;
+  min-height: var(--target-size);
 }
 button[aria-pressed="true"] {
   background: #356e59;
@@ -174,8 +211,8 @@ button:disabled {
   margin: 10px 0;
 }
 #controls button:not(#reset):not(#auto) {
-  background: #416455;
-  border-color: #789f88;
+  background: var(--primary);
+  border-color: var(--primary-edge);
   font-weight: 600;
   flex: 1 1 220px;
 }
@@ -239,7 +276,14 @@ details p {
     margin-bottom: 8px;
   }
   header small {
-    font-size: 11px;
+    font-size: 12px;
+  }
+  .section-nav {
+    width: 100%;
+  }
+  .section-nav a {
+    padding: 4px 5px;
+    font-size: 13px;
   }
   #catalogPanel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -288,7 +332,7 @@ details p {
   #controls button {
     font-size: 13px;
     padding: 9px 10px;
-    min-height: 44px;
+    min-height: var(--target-size);
   }
   #controls button:not(#reset):not(#auto) {
     flex-basis: 100%;
