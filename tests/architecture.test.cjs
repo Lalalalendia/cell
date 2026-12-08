@@ -11,12 +11,21 @@ test("minified lines are counted after formatting", async () => {
 });
 
 test("complexity counts decisions, excludes nested functions", async () => {
-  const m = await measure("sample.js", "function f(x){function g(y){if(y)return 1;}if(x&&x>2)return 3;}");
-  assert.deepEqual(m.functions.map((f) => f.complexity), [3, 2]);
+  const m = await measure(
+    "sample.js",
+    "function f(x){function g(y){if(y)return 1;}if(x&&x>2)return 3;}",
+  );
+  assert.deepEqual(
+    m.functions.map((f) => f.complexity),
+    [3, 2],
+  );
 });
 
 test("html imports, global references and dynamic require detected", async () => {
-  const m = await measure("index.html", '<script src="core.js"></script><script>CellCore.run();require(name);</script>');
+  const m = await measure(
+    "index.html",
+    '<script src="core.js"></script><script>CellCore.run();require(name);</script>',
+  );
   assert.ok(m.imports.includes("./core.js"));
   assert.ok(m.refs.includes("CellCore"));
   assert.equal(m.dynamicImports, 1);
