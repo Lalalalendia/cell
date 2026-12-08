@@ -84,6 +84,40 @@ def verify_navigation(page, current):
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
 
+def verify_atlas_compact(page, output):
+    details = page.locator("#atlasSettings")
+    summary = details.locator("summary")
+    expect(details).not_to_have_attribute("open", "")
+    expect(page.locator("#atlasMode")).to_be_hidden()
+    first = page.locator("#atlasChoices button").first
+    expect(first).to_be_enabled()
+    page.evaluate("window.scrollTo(0, 0)")
+    for width in (320, 390):
+        page.set_viewport_size({"width": width, "height": 760})
+        bounds = first.bounding_box()
+        assert bounds and bounds["y"] + bounds["height"] <= 760, bounds
+        image = page.locator("#atlasImage").bounding_box()
+        assert image and image["height"] >= 230, image
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= window.innerWidth"
+        )
+        print(
+            f"PROOF UI04-TASK {width}px first answer bottom={bounds['y'] + bounds['height']:.1f}"
+        )
+        page.screenshot(path=str(output / f"ui04-atlas-{width}.png"), full_page=True)
+    before = page.locator("#atlasImage").get_attribute("src")
+    progress = page.locator("#atlasProgress").inner_text()
+    summary.focus()
+    summary.press("Enter")
+    expect(page.locator("#atlasMode")).to_be_visible()
+    expect(page.locator("#atlasRestart")).to_be_enabled()
+    summary.press("Enter")
+    expect(page.locator("#atlasMode")).to_be_hidden()
+    assert page.locator("#atlasImage").get_attribute("src") == before
+    assert page.locator("#atlasProgress").inner_text() == progress
+    page.set_viewport_size({"width": 320, "height": 760})
+
+
 def verify_source_checkout(browser, output):
     page = browser.new_page(viewport={"width": 320, "height": 760})
     page.goto((Path(__file__).resolve().parents[1] / "reference.html").as_uri())
@@ -129,7 +163,7 @@ def run(bundle, output):
         page.locator('a[href="atlas.html"]').click()
         expect(page.locator("#atlasMode")).to_be_enabled()
         verify_navigation(page, "atlas.html")
-        page.screenshot(path=str(output / "ui03-atlas-mobile.png"), full_page=True)
+        verify_atlas_compact(page, output)
         print("PROOF UI03-NAV three sections; current page; 44px targets; 320px")
         page.locator('a[href="reference.html"]').click()
         expect(page.locator("#refStatus")).to_have_attribute("data-state", "ready")
