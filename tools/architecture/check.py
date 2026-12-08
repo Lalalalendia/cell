@@ -124,6 +124,11 @@ def apply_source_rules(metrics, policy, legacy, proposals):
                 errors.append(f"{path}: remove obsolete legacy exception")
         elif frozen and e:
             debt[path] = e
+            if proposals and e == ["formatting differs from pinned formatter"]:
+                print(
+                    "FORMAT_PROPOSAL "
+                    + json.dumps({"path": path, "content": metric["normalized"]})
+                )
             continue
         elif frozen:
             unused.append(path)
