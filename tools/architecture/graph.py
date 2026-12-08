@@ -26,19 +26,26 @@ def module_paths(paths):
 
 def resolve_import(owner, spec, registry):
     if owner.endswith(".py"):
-        if spec.startswith("."):
+        relative = spec.startswith(".")
+        if relative:
             parts = owner.split("/")[:-1]
             level = len(spec) - len(spec.lstrip("."))
-            prefix = parts[: max(0, len(parts) - level + 1)]
-            stem = "/".join(prefix + spec.lstrip(".").split("."))
+            if level > len(parts) + 1:
+                raise ValueError(f"{owner}: import escapes repository: {spec}")
+            prefix = parts[: len(parts) - level + 1]
+            stem = "/".join(prefix + spec.lstrip(".").split(".")).rstrip("/")
         else:
             stem = spec.replace(".", "/")
+        original = stem
+        local = relative or stem.split("/")[0] in {"tools", "tests"}
         # A from-import may name an attribute, not another module.
         while stem:
             for suffix in (".py", "/__init__.py"):
                 if stem + suffix in registry:
                     return stem + suffix
             stem = stem.rpartition("/")[0]
+        if local and not any(p.startswith(original + "/") for p in registry):
+            raise ValueError(f"{owner}: unresolved or unregistered import {spec}")
         return None
     if not spec.startswith("."):
         if registry[owner]["layer"] == "tool":
