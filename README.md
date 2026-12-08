@@ -48,3 +48,10 @@ The existing real-sample workflow now launches pinned Playwright Chromium on Ubu
 - Local: `python -m pip install Pillow==11.3.0 playwright==1.51.0`, `python -m playwright install chromium`, `python tests/browser_smoke.py output browser-evidence`.
 - Game timing and cell sizes are still educational game parameters, not measured physiology.
 - Technical browser acceptance is separate from specialist morphology validation and release.
+
+## MODEL-02: balanced real-cell catalog
+
+`python -m tools.build_catalog pbcseg_final_v1.tar attributes.csv catalog --per-class 20`.
+Five classes, 20 distinct source photographs each; deterministic selection within class, raw source hashes pinned in CI. The catalog retains original label/metadata, source photo, mask, transparent sprite, SHA-256 and exact pixel audit. All selected cells must have nucleus/cytoplasm, foreground away from crop boundary, at least 256 foreground pixels and at least 95% of foreground in the largest 8-connected component. Nucleus fraction limits 0.01–0.99 are broad technical sanity bounds, not clinical thresholds. Rejected candidates and reasons are recorded, not silently counted as accepted. Source and class shortage fail closed. No assets committed to Git. Five visual contact sheets show photo/mask/sprite for every accepted sample. Expert review remains pending; sizes in pixels do not imply micrometers. The catalog is not wired into the game yet.
+
+SIM-02 post-merge browser assertion intermittently failed at a 1e-8 determinant tolerance. Keep strict mathematical unit test and use bounded 2e-6 browser tolerance plus scale/off-axis checks and measured transform logging. No gameplay change.
