@@ -653,6 +653,73 @@ def verify_offscreen_guidance(page, output, report):
     )
 
 
+
+def mobile_action_metrics(page, action):
+    page.evaluate("window.scrollTo(0, 0)")
+    button = page.locator("#" + action)
+    expect(button).to_be_visible()
+    bounds = button.bounding_box()
+    field = page.locator("#field").bounding_box()
+    assert bounds and field
+    assert bounds["height"] >= 44, bounds
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    result = {
+        "field_width": round(field["width"], 1),
+        "field_bottom": round(field["y"] + field["height"], 1),
+        "action_top": round(bounds["y"], 1),
+        "action_bottom": round(bounds["y"] + bounds["height"], 1),
+        "initially_visible": bounds["y"] >= 0
+        and bounds["y"] + bounds["height"] <= 760,
+        "page_height": page.evaluate("document.documentElement.scrollHeight"),
+    }
+    button.scroll_into_view_if_needed()
+    assert button.evaluate(
+        "(b)=>{const r=b.getBoundingClientRect();return r.top>=-1 && r.bottom<=innerHeight+1}"
+    )
+    page.evaluate("window.scrollTo(0, 0)")
+    return result
+
+
+def verify_mobile_action_layout(page, output, report):
+    cases = (
+        ("neutrophil", None, "engulf"),
+        ("eosinophil", None, "degranulate"),
+        ("basophil", None, "histamine"),
+        ("monocyte", None, "monoAction"),
+        ("lymphocyte", "b", "lymphAction"),
+        ("lymphocyte", "cd8", "lymphAction"),
+        ("lymphocyte", "nk", "lymphAction"),
+    )
+    results = []
+    for width in (320, 390):
+        page.set_viewport_size({"width": width, "height": 760})
+        for cell, role, action in cases:
+            page.locator("#classSelect").select_option(cell)
+            page.wait_for_function("(c)=>sim.state.cellType===c", arg=cell)
+            if role:
+                page.locator("#lymphRole").select_option(role)
+                page.wait_for_function("(r)=>sim.state.lymph.role===r", arg=role)
+            for mode in ("overview", "close"):
+                page.locator("#cameraMode").select_option(mode)
+                page.wait_for_function(
+                    "(close)=>viewCamera.close===close", arg=mode == "close"
+                )
+                page.locator("#reset").click()
+                result = mobile_action_metrics(page, action)
+                result.update(width=width, role=role or cell, camera=mode)
+                results.append(result)
+                if mode == "close":
+                    name = f"ui06-{width}-{role or cell}.png"
+                    page.screenshot(path=str(output / name), full_page=False)
+    assert len(results) == 28
+    report["mobile_action_layout"] = results
+    visible = sum(r["initially_visible"] for r in results)
+    print(
+        f"PROOF UI06-MOBILE 28/28 reachable; {visible}/28 initially visible; see report",
+        flush=True,
+    )
+
+
 def run(bundle, output):
     output.mkdir(parents=True, exist_ok=True)
     errors = []
@@ -702,6 +769,7 @@ def run(bundle, output):
         verify_return(page, groups, report)
         verify_catalog_camera(page, output, report)
         verify_offscreen_guidance(page, output, report)
+        verify_mobile_action_layout(page, output, report)
         browser.close()
     check(not errors, "browser errors: " + str(errors))
     report["total_loaded"] = sum(v["loaded"] for v in report["classes"].values())
