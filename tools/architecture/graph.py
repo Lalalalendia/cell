@@ -20,9 +20,7 @@ SUFFIXES = ("", ".js", ".cjs", ".mjs", ".html", ".css", ".py", "/index.js")
 
 def module_paths(paths):
     return {
-        path
-        for path in paths
-        if not path.startswith(("tests/", "tools/architecture/"))
+        path for path in paths if not path.startswith(("tests/", "tools/architecture/"))
     }
 
 
@@ -82,7 +80,9 @@ def allowed(source, target):
     if target["layer"] not in LAYERS[layer]:
         return False
     if layer == target["layer"] == "scenario":
-        return bool(source.get("feature")) and source["feature"] == target.get("feature")
+        return bool(source.get("feature")) and source["feature"] == target.get(
+            "feature"
+        )
     return True
 
 
