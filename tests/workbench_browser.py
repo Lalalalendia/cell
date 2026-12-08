@@ -21,6 +21,28 @@ def ready(page):
     expect(page.locator("#reviewImages img")).to_have_count(3)
 
 
+def verify_layout(page, output):
+    images = page.locator("#reviewImages img")
+    page.evaluate("window.scrollTo(0, 0)")
+    boxes = [img.bounding_box() for img in images.all()]
+    assert all(box and box["height"] >= 260 for box in boxes)
+    assert all(box["y"] == boxes[0]["y"] for box in boxes)
+    for width in (320, 390):
+        page.set_viewport_size({"width": width, "height": 760})
+        page.evaluate("window.scrollTo(0, 0)")
+        first = images.first.bounding_box()
+        assert first and first["height"] >= 190, first
+        bottom = first["y"] + first["height"]
+        assert bottom <= 760, first
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        height = page.evaluate("document.documentElement.scrollHeight")
+        print(
+            f"PROOF UI05-REVIEW {width}px first image bottom={bottom:.1f}; page={height}"
+        )
+        page.screenshot(path=str(output / f"ui05-review-{width}.png"), full_page=True)
+    page.set_viewport_size({"width": 320, "height": 760})
+
+
 def read_only(browser, source, output):
     rows = template(source)
     page = browser.new_page(viewport={"width": 1280, "height": 900})
@@ -62,8 +84,7 @@ def read_only(browser, source, output):
     )
     assert count == 300
     page.screenshot(path=str(output / "review-desktop.png"), full_page=True)
-    page.set_viewport_size({"width": 320, "height": 760})
-    page.wait_for_function("document.documentElement.scrollWidth <= innerWidth")
+    verify_layout(page, output)
     page.screenshot(path=str(output / "review-mobile.png"), full_page=True)
     expect(page.locator("#reviewCounts")).to_contain_text("ожидают 150 · приняты 0")
     page.close()
@@ -85,7 +106,8 @@ def fill(page, decision, label="agree", mask="adequate", notes=""):
     page.locator("#mask_assessment").select_option(mask)
     page.locator("#decision").select_option(decision)
     page.locator("#notes").fill(notes)
-    expect(page.locator("#reviewExport")).to_be_disabled()
+    for control in ("Class", "Filter", "Specimen", "Prev", "Next", "Export", "Import"):
+        expect(page.locator("#review" + control)).to_be_disabled()
 
 
 def confirm_import(page, path):
