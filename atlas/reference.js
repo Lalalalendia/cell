@@ -3,8 +3,12 @@ const CellAtlasReference = {
   scenarios: Object.freeze({
     neutrophil: ["Подойти к бактерии и поглотить её; использовать условный хемотаксис."],
     eosinophil: ["Вблизи поверхности гельминта высвободить гранулярные белки."],
-    basophil: ["Подойти к аллергену, высвободить гистамин и наблюдать проницаемость стенки сосуда."],
-    monocyte: ["Пройти через эндотелий, получить тканевый сигнал, затем в роли макрофага поглотить клеточные остатки."],
+    basophil: [
+      "Подойти к аллергену, высвободить гистамин и наблюдать проницаемость стенки сосуда.",
+    ],
+    monocyte: [
+      "Пройти через эндотелий, получить тканевый сигнал, затем в роли макрофага поглотить клеточные остатки.",
+    ],
     lymphocyte: [
       "B-клетка: активация, дифференцировка и связывание соответствующих антигенов антителами.",
       "CD8⁺ T-клетка: распознавание подходящего пептида в комплексе с MHC I.",
@@ -12,17 +16,34 @@ const CellAtlasReference = {
     ],
   }),
   limitations: Object.freeze({
-    neutrophil: "Скорость, дальность и время поглощения условны; внутриклеточное уничтожение не моделируется полностью.",
-    eosinophil: "Шкала повреждения и число порций условны; достижение цели не доказывает гибель паразита.",
-    basophil: "Клетка уже сенсибилизирована; маркеры показывают условный дополнительный выход жидкости.",
+    neutrophil:
+      "Скорость, дальность и время поглощения условны; внутриклеточное уничтожение не моделируется полностью.",
+    eosinophil:
+      "Шкала повреждения и число порций условны; достижение цели не доказывает гибель паразита.",
+    basophil:
+      "Клетка уже сенсибилизирована; маркеры показывают условный дополнительный выход жидкости.",
     monocyte: "Показан один из возможных путей моноцита; не все моноциты становятся макрофагами.",
-    lymphocyte: "Снимок не типирован как B, CD8 или NK. Роли и плазматическая клетка — учебные модели.",
+    lymphocyte:
+      "Снимок не типирован как B, CD8 или NK. Роли и плазматическая клетка — учебные модели.",
   }),
   start() {
     const ids = [
-      "refClass", "refSpecimen", "refPrev", "refNext", "refName", "refStatus", "refImages",
-      "refMetadata", "refSize", "refNucleus", "refCytoplasm", "refClue", "refCaution",
-      "refFunction", "refRoles", "refGameCaution",
+      "refClass",
+      "refSpecimen",
+      "refPrev",
+      "refNext",
+      "refName",
+      "refStatus",
+      "refImages",
+      "refMetadata",
+      "refSize",
+      "refNucleus",
+      "refCytoplasm",
+      "refClue",
+      "refCaution",
+      "refFunction",
+      "refRoles",
+      "refGameCaution",
     ];
     const app = Object.fromEntries(ids.map((id) => [id, document.getElementById(id)]));
     app.generation = 0;
@@ -30,7 +51,8 @@ const CellAtlasReference = {
     try {
       const catalog = CellTypes.catalog(globalThis.CELL_CATALOG);
       const rows = Object.values(catalog.groups).flat();
-      if (!rows.every((row) => CellAtlasQuiz.validPhoto(row))) throw Error("Invalid photo metadata");
+      if (!rows.every((row) => CellAtlasQuiz.validPhoto(row)))
+        throw Error("Invalid photo metadata");
       if (new Set(rows.map((row) => row.photoSha256)).size !== rows.length)
         throw Error("Duplicate photos");
       app.catalog = catalog;
@@ -52,7 +74,10 @@ const CellAtlasReference = {
     app.refName.textContent = cell.name;
     app.refSize.textContent = cell.diameterUm.join("–") + " мкм (ориентир для класса)";
     for (const [key, field] of [
-      ["nucleus", "refNucleus"], ["cytoplasm", "refCytoplasm"], ["clue", "refClue"], ["caution", "refCaution"],
+      ["nucleus", "refNucleus"],
+      ["cytoplasm", "refCytoplasm"],
+      ["clue", "refClue"],
+      ["caution", "refCaution"],
     ])
       app[field].textContent = profile[key];
     app.refFunction.textContent = cell.description;
@@ -70,7 +95,7 @@ const CellAtlasReference = {
     app.refSpecimen.replaceChildren();
     const rows = app.catalog?.groups[app.refClass.value] || [];
     for (const [i, row] of rows.entries()) {
-      app.refSpecimen.add(new Option((i + 1) + " / " + rows.length + " · " + row.id, row.id));
+      app.refSpecimen.add(new Option(i + 1 + " / " + rows.length + " · " + row.id, row.id));
     }
     app.refSpecimen.disabled = rows.length === 0;
     this.selectSpecimen(app);
@@ -123,9 +148,19 @@ const CellAtlasReference = {
       app.refImages.replaceChildren(photo.figure, sprite.figure);
       app.refImages.hidden = false;
       app.refMetadata.textContent =
-        "Экземпляр " + row.id + " · фото " + row.photoWidth + " × " + row.photoHeight +
-        " px · модель " + row.width + " × " + row.height + " px · доля ядра по маске " +
-        Math.round(row.nucleusFraction * 100) + "%";
+        "Экземпляр " +
+        row.id +
+        " · фото " +
+        row.photoWidth +
+        " × " +
+        row.photoHeight +
+        " px · модель " +
+        row.width +
+        " × " +
+        row.height +
+        " px · доля ядра по маске " +
+        Math.round(row.nucleusFraction * 100) +
+        "%";
       app.refStatus.textContent = "Экземпляр " + (index + 1) + " из " + rows.length;
       app.refStatus.dataset.state = "ready";
     } catch {
@@ -135,4 +170,9 @@ const CellAtlasReference = {
     }
   },
 };
-CellLoader.define(["cell-types.js", "cell-catalog-data.js", "atlas/quiz.js", "atlas/morphology.js"]);
+CellLoader.define([
+  "cell-types.js",
+  "cell-catalog-data.js",
+  "atlas/quiz.js",
+  "atlas/morphology.js",
+]);
