@@ -29,7 +29,7 @@ jobs:
       - name: Repository rules
         env:
           CELL_ARCH_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: python -m tools.architecture.check --proposals --report "$RUNNER_TEMP/cell-architecture.json"
+        run: python -m tools.architecture.check --report "$RUNNER_TEMP/cell-architecture.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
