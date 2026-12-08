@@ -112,7 +112,14 @@ def run(models, output):
             page.wait_for_function("sim.state.player.x>175 && sim.state.player.vx>100 && window.__cellDraw.last?.a>1.035")
             frame=evidence(page,output,"05-moving")
             draw=frame["draw"]
-            check(draw["a"]>1.02 and draw["d"]<1 and abs(draw["determinant"]-1)<1e-8,"actual horizontal canvas deformation")
+            # Chromium may store canvas transforms at float32 precision.
+            # The unit test retains its strict mathematical check; the browser
+            # checks the measured transform with a bounded 2 ppm tolerance.
+            print("MEASURED_MOVEMENT "+json.dumps(draw),flush=True)
+            check(1.02<draw["a"]<=1.12 and .89<draw["d"]<1
+                  and abs(draw["b"])<2e-6 and abs(draw["c"])<2e-6
+                  and abs(draw["determinant"]-1)<2e-6,
+                  "actual horizontal canvas deformation: "+str(draw))
             mark(report,"SIM02-MOVEMENT-DEFORMATION",draw=draw,position=[frame["x"],frame["y"]])
         finally:
             page.keyboard.up("ArrowRight")
