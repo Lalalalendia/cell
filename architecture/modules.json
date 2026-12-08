@@ -275,6 +275,40 @@
       "deps": [
         "tools/build_models.py"
       ]
+    },
+    "atlas.html": {
+      "layer": "entry",
+      "exports": [],
+      "deps": [
+        "cell.css",
+        "atlas/atlas.css",
+        "cell-loader.js",
+        "atlas/page.js"
+      ]
+    },
+    "atlas/atlas.css": {
+      "layer": "ui",
+      "exports": [],
+      "deps": []
+    },
+    "atlas/quiz.js": {
+      "layer": "atlas",
+      "exports": [
+        "CellAtlasQuiz"
+      ],
+      "deps": []
+    },
+    "atlas/page.js": {
+      "layer": "atlas",
+      "exports": [
+        "CellAtlasPage"
+      ],
+      "deps": [
+        "cell-loader.js",
+        "cell-types.js",
+        "cell-catalog-data.js",
+        "atlas/quiz.js"
+      ]
     }
   }
 }
