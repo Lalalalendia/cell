@@ -31,8 +31,13 @@ const CellAtlasHistory = {
     if (raw === null) return history;
     if (typeof raw !== "string" || raw.length > 2000000) throw Error("Invalid history size");
     const saved = JSON.parse(raw);
-    if (saved?.schema !== 1 || saved.catalogId !== catalogId) throw Error("Invalid history identity");
-    const known = new Set(Object.values(groups).flat().map((row) => row.photoSha256));
+    if (saved?.schema !== 1 || saved.catalogId !== catalogId)
+      throw Error("Invalid history identity");
+    const known = new Set(
+      Object.values(groups)
+        .flat()
+        .map((row) => row.photoSha256),
+    );
     for (const mode of this.modes) {
       const entries = saved.modes?.[mode];
       if (!entries || typeof entries !== "object" || Array.isArray(entries))
@@ -109,9 +114,7 @@ const CellAtlasHistory = {
     );
     scores.sort(
       ([a, x], [b, y]) =>
-        y.wrong / y.attempted - x.wrong / x.attempted ||
-        y.wrong - x.wrong ||
-        a.localeCompare(b),
+        y.wrong / y.attempted - x.wrong / x.attempted || y.wrong - x.wrong || a.localeCompare(b),
     );
     return scores[0]?.[0] || null;
   },
