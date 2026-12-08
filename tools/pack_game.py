@@ -55,7 +55,7 @@ def package(catalog_dir, output, root=ROOT):
     (output/"cell-catalog-data.js").write_text("globalThis.CELL_CATALOG = "+json.dumps(payload,ensure_ascii=True,separators=(",",":"))+";\n",encoding="utf-8")
     shutil.copyfile(source/"ATTRIBUTION.txt",output/"ATTRIBUTION.txt")
     shutil.copyfile(source/"catalog.json",output/"SOURCE_CATALOG.json")
-    (output/"README.txt").write_text("CELL GAME-02: extract all files to one directory and open index.html in Chromium or another modern browser. No server, internet or installation required. 5 classes; neutrophil phagocytosis, eosinophil surface degranulation and basophil histamine/permeability observation; monocytes and lymphocytes are visual previews. SOURCE_CATALOG.json refers to the full MODEL-02 data artifact; source photos and masks are not duplicated in this game bundle. Expert morphology review pending. See ATTRIBUTION.txt.\n",encoding="utf-8")
+    (output/"README.txt").write_text("CELL GAME-02: extract all files to one directory and open index.html in Chromium or another modern browser. No server, internet or installation required. 5 classes; neutrophil phagocytosis, eosinophil surface degranulation and basophil histamine/permeability observation; monocyte migration/differentiation and macrophage cleanup; lymphocytes are visual previews. SOURCE_CATALOG.json refers to the full MODEL-02 data artifact; source photos and masks are not duplicated in this game bundle. Expert morphology review pending. See ATTRIBUTION.txt.\n",encoding="utf-8")
     return {"count":len(records),"classes":dict(counts),"data_bytes":(output/"cell-catalog-data.js").stat().st_size,"source_catalog_sha256":payload["sourceCatalogSha256"]}
 
 if __name__=="__main__":
