@@ -122,3 +122,36 @@
     flex-basis: 100%;
   }
 }
+
+#atlasExplanation {
+  text-align: left;
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+}
+#atlasExplanation[hidden],
+#atlasContrast[hidden] {
+  display: none;
+}
+.atlas-explanation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 12px;
+}
+.atlas-explanation-grid > div {
+  padding: 12px;
+  min-width: 0;
+  background: #213743;
+  border-radius: 8px;
+}
+#atlasExplanation h3 {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+#atlasExplanation dt {
+  color: #b7d5e0;
+  font-weight: 600;
+  margin-top: 8px;
+}
+#atlasExplanation dd {
+  margin: 4px 0 0;
+}
