@@ -67,9 +67,17 @@ def verify_explanation(page, cell, wrong):
         expect(page.locator("#atlasContrast")).to_be_hidden()
 
 
+def setting(page, selector):
+    details = page.locator("#atlasSettings")
+    if details.get_attribute("open") is None:
+        details.locator("summary").click()
+    return page.locator(selector)
+
+
 def verify_mode(page, mode, lookup, output):
-    page.locator("#atlasMode").select_option(mode)
-    page.locator("#atlasRestart").click()
+    setting(page, "#atlasMode").select_option(mode)
+    setting(page, "#atlasRestart").click()
+    page.locator("#atlasSettings summary").click()
     seen = set()
     stats = {k: [0, 0] for k in NAMES}
     for i in range(10):
@@ -143,7 +151,7 @@ def verify_history(page, lookup, output):
         .filter(has=page.locator("td:nth-child(4)", has_text="1"))
         .get_attribute("data-class")
     )
-    page.locator("#atlasTraining").select_option("review")
+    setting(page, "#atlasTraining").select_option("review")
     expect(page.locator("#atlasProgress")).to_have_text("Вопрос 1 / 1")
     correct, _, cell = question_answer(page, "photo", lookup)
     assert cell == missed_class
@@ -155,12 +163,12 @@ def verify_history(page, lookup, output):
     page.screenshot(path=str(output / "atlas02-review.png"), full_page=True)
     page.locator("#atlasNext").click()
     expect(page.locator("#atlasPrompt")).to_have_text("Результат: 1 / 1")
-    page.locator("#atlasRestart").click()
+    setting(page, "#atlasRestart").click()
     expect(page.locator("#atlasPrompt")).to_have_text("Нет ошибок для повторения")
-    page.locator("#atlasMode").select_option("sprite")
+    setting(page, "#atlasMode").select_option("sprite")
     assert history_total(page, 2) == 10
     assert history_total(page, 4) == 1
-    page.locator("#atlasMode").select_option("photo")
+    setting(page, "#atlasMode").select_option("photo")
     assert history_total(page, 2) == 11
     assert history_total(page, 4) == 0
     print(
@@ -171,7 +179,7 @@ def verify_history(page, lookup, output):
 
 
 def verify_weak_training(page, lookup, weak, output):
-    page.locator("#atlasTraining").select_option("weak")
+    setting(page, "#atlasTraining").select_option("weak")
     counts = {k: 0 for k in NAMES}
     seen = set()
     for i in range(10):
@@ -192,7 +200,7 @@ def verify_weak_training(page, lookup, weak, output):
     page.reload()
     expect(page.locator("#atlasMode")).to_be_enabled()
     assert history_total(page, 2) == 0
-    page.locator("#atlasMode").select_option("reverse")
+    setting(page, "#atlasMode").select_option("reverse")
     assert history_total(page, 2) == 0
     print(
         "PROOF ATLAS02-WEAK 10/10; 4 weak targets, all five classes; clear persists",
@@ -245,7 +253,7 @@ def verify_catalog_upgrade(browser, bundle, rows):
     expect(page.locator("#atlasStorage")).to_have_attribute("data-state", "migrated")
     assert history_total(page, 2) == 1
     assert history_total(page, 4) == 1
-    page.locator("#atlasTraining").select_option("review")
+    setting(page, "#atlasTraining").select_option("review")
     expect(page.locator("#atlasProgress")).to_have_text("Вопрос 1 / 1")
     assert page.locator("#atlasImage").get_attribute("src") == rows[0]["photoPath"]
     correct, _, _ = question_answer(page, "photo", {r["photoPath"]: r for r in rows})
@@ -288,7 +296,7 @@ def run(bundle, output):
             mode: verify_mode(page, mode, lookup, output)
             for mode in ("photo", "sprite", "reverse")
         }
-        page.locator("#atlasRestart").click()
+        setting(page, "#atlasRestart").click()
         expect(page.locator("#atlasProgress")).to_have_text("Вопрос 1 / 10")
         page.set_viewport_size({"width": 320, "height": 760})
         page.wait_for_function(
