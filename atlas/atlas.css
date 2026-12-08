@@ -20,7 +20,8 @@
   flex: 1;
   min-width: 0;
 }
-#atlasMode {
+#atlasMode,
+#atlasTraining {
   background: #213743;
   color: var(--ink);
   border: 1px solid #58737f;
@@ -113,6 +114,9 @@
   }
   #atlas table {
     font-size: 12px;
+  }
+  .atlas-settings label {
+    flex-basis: 100%;
   }
   .atlas-settings button {
     flex-basis: 100%;

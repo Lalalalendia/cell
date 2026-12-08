@@ -10,11 +10,24 @@ const CellAtlasPage = {
       "atlasNext",
       "atlasFeedback",
       "atlasStats",
+      "atlasTraining",
+      "atlasHistory",
+      "atlasStorage",
+      "atlasHistoryReset",
     ];
     const app = Object.fromEntries(ids.map((id) => [id, document.getElementById(id)]));
     app.generation = 0;
     try {
       app.catalog = CellTypes.catalog(globalThis.CELL_CATALOG);
+      app.catalogId = globalThis.CELL_CATALOG.sourceCatalogSha256;
+      try {
+        app.storage = globalThis.localStorage;
+      } catch {
+        app.storage = null;
+      }
+      app.progress = CellAtlasHistory.open(app.storage, app.catalogId, app.catalog.groups);
+      app.atlasTraining.addEventListener("change", () => this.restart(app));
+      app.atlasHistoryReset.addEventListener("click", () => this.resetHistory(app));
       app.atlasMode.addEventListener("change", () => this.restart(app));
       app.atlasRestart.addEventListener("click", () => this.restart(app));
       app.atlasNext.addEventListener("click", () => {
@@ -33,18 +46,68 @@ const CellAtlasPage = {
   },
   unavailable(app, message) {
     app.atlasMode.disabled = app.atlasRestart.disabled = app.atlasNext.disabled = true;
+    app.atlasTraining.disabled = app.atlasHistoryReset.disabled = true;
     app.atlasChoices.replaceChildren();
     app.atlasImage.hidden = true;
     app.atlasFeedback.textContent = message;
   },
   restart(app) {
     try {
-      app.session = CellAtlasQuiz.create(app.catalog.groups, app.atlasMode.value);
+      const mode = app.atlasMode.value;
+      const selected = CellAtlasHistory.targets(
+        app.catalog.groups,
+        app.progress.history,
+        mode,
+        app.atlasTraining.value,
+        (rows) => CellAtlasQuiz.shuffle(rows, Math.random),
+      );
+      app.session = CellAtlasQuiz.create(app.catalog.groups, mode, Math.random, selected);
       app.atlasMode.disabled = app.atlasRestart.disabled = false;
+      app.atlasTraining.disabled = app.atlasHistoryReset.disabled = false;
+      this.updateHistory(app);
       this.render(app);
     } catch (e) {
       this.unavailable(app, "Каталог фотографий недоступен или повреждён.");
     }
+  },
+  saveHistory(app) {
+    app.progress.status = CellAtlasHistory.save(app.storage, app.progress.history)
+      ? "saved"
+      : "unavailable";
+    this.updateHistory(app);
+  },
+  resetHistory(app) {
+    if (!window.confirm("Удалить историю всех трёх режимов для этого каталога?")) return;
+    app.progress.history = CellAtlasHistory.empty(app.catalogId);
+    this.saveHistory(app);
+    app.atlasTraining.value = "balanced";
+    this.restart(app);
+  },
+  updateHistory(app) {
+    const stats = CellAtlasHistory.summary(
+      app.progress.history,
+      app.atlasMode.value,
+      app.catalog.groups,
+    );
+    const rows = Object.entries(stats).map(([id, stat]) => {
+      const row = document.createElement("tr");
+      row.dataset.class = id;
+      for (const value of [this.name(id), stat.attempted, stat.wrong, stat.pending]) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.append(cell);
+      }
+      return row;
+    });
+    app.atlasHistory.replaceChildren(...rows);
+    const messages = {
+      ready: "Локальное хранилище доступно. История сохраняется после ответа.",
+      saved: "История сохранена в этом браузере.",
+      invalid: "История повреждена или несовместима; начата новая.",
+      unavailable: "Сохранение недоступно. История действует только до закрытия страницы.",
+    };
+    app.atlasStorage.dataset.state = app.progress.status;
+    app.atlasStorage.textContent = messages[app.progress.status];
   },
   updateStats(app) {
     const rows = Object.entries(app.session.stats).map(([id, stat]) => {
@@ -100,7 +163,9 @@ const CellAtlasPage = {
       ? "Сессия завершена"
       : "Вопрос " + (session.index + 1) + " / " + session.questions.length;
     if (!q) {
-      app.atlasPrompt.textContent = "Результат: " + stats.correct + " / " + stats.attempted;
+      app.atlasPrompt.textContent = session.questions.length
+        ? "Результат: " + stats.correct + " / " + stats.attempted
+        : "Нет ошибок для повторения";
       app.atlasFeedback.textContent = "Начните новую сессию или смените режим.";
       return;
     }
@@ -131,6 +196,8 @@ const CellAtlasPage = {
   answer(app, id) {
     if (!CellAtlasQuiz.choose(app.session, id)) return;
     const q = CellAtlasQuiz.current(app.session);
+    CellAtlasHistory.record(app.progress.history, app.session.mode, q.target, id === q.correct);
+    this.saveHistory(app);
     for (const button of app.atlasChoices.querySelectorAll("button")) {
       button.disabled = true;
       const choice = q.choices.find((c) => c.id === button.dataset.choice);
@@ -150,4 +217,4 @@ const CellAtlasPage = {
     this.updateStats(app);
   },
 };
-CellLoader.define(["cell-types.js", "cell-catalog-data.js", "atlas/quiz.js"]);
+CellLoader.define(["cell-types.js", "cell-catalog-data.js", "atlas/quiz.js", "atlas/history.js"]);
