@@ -96,8 +96,13 @@ class PackTests(unittest.TestCase):
             self.assertTrue((output / "index.html").is_file())
             self.assertTrue((output / "atlas.html").is_file())
             self.assertTrue((output / "atlas/quiz.js").is_file())
-            self.assertEqual(result["photo_bytes"], sum(s["photoBytes"] for s in data["samples"]))
-            self.assertEqual(sum(result["model_pack_bytes"].values()), result["texture_bytes"] + result["photo_bytes"])
+            self.assertEqual(
+                result["photo_bytes"], sum(s["photoBytes"] for s in data["samples"])
+            )
+            self.assertEqual(
+                sum(result["model_pack_bytes"].values()),
+                result["texture_bytes"] + result["photo_bytes"],
+            )
             self.assertTrue((output / "cell-camera.js").is_file())
             self.assertTrue((output / "ATTRIBUTION.txt").is_file())
 

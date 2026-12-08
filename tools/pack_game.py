@@ -96,7 +96,11 @@ def collect_records(source, data):
     records = []
     seen_ids, seen_hashes, seen_photos = set(), set(), set()
     for s in data["samples"]:
-        if s["id"] in seen_ids or s["sprite_sha256"] in seen_hashes or s["photo_sha256"] in seen_photos:
+        if (
+            s["id"] in seen_ids
+            or s["sprite_sha256"] in seen_hashes
+            or s["photo_sha256"] in seen_photos
+        ):
             raise ValueError("duplicate specimen")
         records.append(make_record(source, s))
         seen_ids.add(s["id"])
@@ -153,8 +157,12 @@ def copy_models(source, output, data, records):
             dest = output / record[prefix + "Path"]
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source / sample[prefix], dest)
-            if file_sha256(dest) != record[digest] or dest.stat().st_size != record[prefix + "Bytes"]:
+            if (
+                file_sha256(dest) != record[digest]
+                or dest.stat().st_size != record[prefix + "Bytes"]
+            ):
                 raise ValueError("packaged image hash or size mismatch")
+
 
 def write_bundle(source, output, root, data, records):
     copy_app(root, output)
@@ -192,9 +200,11 @@ def bundle_budgets(output, root, policy, model_groups, records, warnings):
     # The complete distributed starter directory, not just HTTP transfers.
     total = sum(p.stat().st_size for p in output.rglob("*") if p.is_file())
     check_limit("complete starter bundle", total, bounds["startupBytes"], warnings)
-    texture_bytes = sum(r['spriteBytes'] for r in records)
-    photo_bytes = sum(r['photoBytes'] for r in records)
-    initial_code_bytes = sum((output / name).stat().st_size for name in app_files(root, ('index.html',)))
+    texture_bytes = sum(r["spriteBytes"] for r in records)
+    photo_bytes = sum(r["photoBytes"] for r in records)
+    initial_code_bytes = sum(
+        (output / name).stat().st_size for name in app_files(root, ("index.html",))
+    )
     first = next(r for r in records if r["cellType"] == "neutrophil")
     return {
         "runtime_manifest_bytes": manifest_sizes["cell-catalog-data.js"],
@@ -205,7 +215,9 @@ def bundle_budgets(output, root, policy, model_groups, records, warnings):
         "largest_texture_bytes": max(r["spriteBytes"] for r in records),
         "model_pack_bytes": model_groups,
         "starter_bundle_bytes": total,
-        "initial_runtime_bytes": initial_code_bytes + manifest_sizes["cell-catalog-data.js"] + first["spriteBytes"],
+        "initial_runtime_bytes": initial_code_bytes
+        + manifest_sizes["cell-catalog-data.js"]
+        + first["spriteBytes"],
         "warnings": warnings,
     }
 
