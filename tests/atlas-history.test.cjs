@@ -120,3 +120,50 @@ test("selected targets reject foreign objects and duplicates", () => {
   assert.throws(() => q.create(g, "photo", () => 0.5, [g.neutrophil[0], g.neutrophil[0]]));
   assert.throws(() => q.create(g, "photo", () => 0.5, [{ ...g.neutrophil[0] }]));
 });
+
+test("verified expansion copies compatible history once without altering old records", () => {
+  const g = groups();
+  const storage = memory();
+  const old = h.empty(identity);
+  h.record(old, "photo", g.neutrophil[0], false);
+  h.record(old, "sprite", g.eosinophil[1], true);
+  h.save(storage, old);
+  const oldRaw = storage.getItem(h.key(identity));
+  const nextId = "b".repeat(64);
+  const migrated = h.open(storage, nextId, g, identity);
+  assert.equal(migrated.status, "migrated");
+  assert.equal(migrated.history.catalogId, nextId);
+  assert.deepEqual(migrated.history.modes, old.modes);
+  assert.equal(storage.getItem(h.key(identity)), oldRaw);
+  h.record(migrated.history, "photo", g.neutrophil[0], true);
+  h.save(storage, migrated.history);
+  assert.equal(h.open(storage, nextId, g, identity).history.modes.photo[g.neutrophil[0].photoSha256].pending, false);
+  h.save(storage, h.empty(nextId));
+  assert.deepEqual(h.open(storage, nextId, g, identity).history, h.empty(nextId));
+});
+test("migration rejects incompatible rows and never overwrites existing history", () => {
+  const g = groups();
+  const storage = memory();
+  const old = h.empty(identity);
+  old.modes.photo["f".repeat(64)] = { attempted: 1, wrong: 1, pending: true };
+  h.save(storage, old);
+  const nextId = "b".repeat(64);
+  assert.equal(h.open(storage, nextId, g, identity).status, "invalid");
+  assert.equal(storage.getItem(h.key(nextId)), null);
+  const current = h.empty(nextId);
+  h.record(current, "photo", g.monocyte[0], true);
+  h.save(storage, current);
+  assert.deepEqual(h.open(storage, nextId, g, identity).history, current);
+});
+test("migration remains usable if writing the new key is blocked", () => {
+  const g = groups();
+  const old = h.empty(identity);
+  h.record(old, "photo", g.neutrophil[0], false);
+  const storage = {
+    getItem: (key) => key === h.key(identity) ? JSON.stringify(old) : null,
+    setItem: () => { throw Error("blocked"); },
+  };
+  const migrated = h.open(storage, "b".repeat(64), g, identity);
+  assert.equal(migrated.status, "unavailable");
+  assert.deepEqual(migrated.history.modes, old.modes);
+});
