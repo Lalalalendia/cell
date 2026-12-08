@@ -1,0 +1,17 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const source=html.match(/<script id="simulation">([\s\S]*?)<\/script>/)[1];
+const sandbox={};vm.createContext(sandbox);vm.runInContext(source,sandbox);
+const fresh=()=>sandbox.createSimulation({random:()=>0.5});
+test('spawns 12 bacteria',()=>{assert.equal(fresh().state.bacteria.length,12)});
+test('player moves right',()=>{const m=fresh(),x=m.state.player.x;m.step(.05,{x:1});assert.ok(m.state.player.x>x)});
+test('phagocytosis requires proximity',()=>{const m=fresh();m.step(.05,{engulf:true});assert.equal(m.state.eaten,0)});
+test('nearby bacterium is consumed once',()=>{const m=fresh(),p=m.state.player,b=m.state.bacteria[0];b.x=p.x;b.y=p.y;m.step(.01,{engulf:true});assert.equal(m.state.eaten,1);assert.equal(m.state.bacteria.length,11)});
+test('cooldown prevents immediate second consumption',()=>{const m=fresh(),p=m.state.player;for(const b of m.state.bacteria){b.x=p.x;b.y=p.y}m.step(.01,{engulf:true});m.step(.01,{engulf:true});assert.equal(m.state.eaten,1)});
+test('auto mode can finish scenario',()=>{const m=fresh();m.state.auto=true;for(let i=0;i<2400&&!m.state.done;i++)m.step(.05,{engulf:true});assert.equal(m.state.done,true);assert.equal(m.state.eaten,12)});
+test('player stays inside field',()=>{const m=fresh();for(let i=0;i<600;i++)m.step(.05,{x:-1,y:-1});assert.ok(m.state.player.x>=m.state.player.r);assert.ok(m.state.player.y>=m.state.player.r)});
+test('completed scenario does not advance simulation',()=>{const m=fresh();m.state.done=true;const t=m.state.elapsed;m.step(.05,{x:1,engulf:true});assert.equal(m.state.elapsed,t)});
