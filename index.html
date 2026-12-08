@@ -2,27 +2,31 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CELL — Нейтрофил</title>
+<title>CELL — клетки крови</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#111b23;color:#edf3f4;font:16px system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:26px;margin:0}small,.hint{color:#afc4cd}#hud{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:15px 0}.stat{background:#1d2c36;border:1px solid #334752;border-radius:10px;padding:10px 14px}canvas{display:block;width:100%;height:auto;background:#26383c;border:1px solid #456063;border-radius:14px;touch-action:none}button{background:#25424a;border:1px solid #59737b;color:#fff;padding:12px 17px;border-radius:9px;font:inherit;cursor:pointer}button:focus-visible{outline:2px solid #9de7ba}button[aria-pressed=true]{background:#356e59}#controls{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0}#status{min-height:1.5em;color:#d0ebc8}p{line-height:1.5}.hint{font-size:14px}details{margin-top:16px}summary{cursor:pointer}progress{width:120px;max-width:100%;accent-color:#8ecf9e}#appearance input{max-width:100%;font:inherit}#appearance label{overflow-wrap:anywhere}#appearance button{margin:6px 0}#field:focus-visible{outline:2px solid #9de7ba;outline-offset:3px}.stat{max-width:100%;min-width:0}#spriteStatus{overflow-wrap:anywhere}@media(max-width:480px){main{padding:14px}#appearance label,#appearance input,#spriteStatus{display:block}#hud{gap:8px}#controls{gap:8px}}
+*{box-sizing:border-box}body{margin:0;background:#111b23;color:#edf3f4;font:16px system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:26px;margin:0}small,.hint{color:#afc4cd}#hud{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:15px 0}.stat{background:#1d2c36;border:1px solid #334752;border-radius:10px;padding:10px 14px}canvas{display:block;width:100%;height:auto;background:#26383c;border:1px solid #456063;border-radius:14px;touch-action:none}button{background:#25424a;border:1px solid #59737b;color:#fff;padding:12px 17px;border-radius:9px;font:inherit;cursor:pointer}button:focus-visible{outline:2px solid #9de7ba}button[aria-pressed=true]{background:#356e59}#controls{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0}#status{min-height:1.5em;color:#d0ebc8}p{line-height:1.5}.hint{font-size:14px}details{margin-top:16px}summary{cursor:pointer}progress{width:120px;max-width:100%;accent-color:#8ecf9e}#appearance input{max-width:100%;font:inherit}#appearance label{overflow-wrap:anywhere}#appearance button{margin:6px 0}#field:focus-visible{outline:2px solid #9de7ba;outline-offset:3px}.stat{max-width:100%;min-width:0}#spriteStatus{overflow-wrap:anywhere}[hidden]{display:none!important}#catalogPanel{margin-top:14px}#catalogPanel label{display:block;margin:6px 0}#catalogPanel select{background:#263b45;color:#edf3f4;font:inherit;max-width:100%;padding:7px;border:1px solid #59737b;border-radius:6px}#classFacts{margin:8px 0}#spriteStatus{display:block;margin:8px 0}a{color:#a7d8ed}@media(max-width:480px){main{padding:14px}#appearance label,#appearance input,#spriteStatus{display:block}#hud{gap:8px}#controls{gap:8px}}
 </style></head>
 <body><main>
-<header><h1>CELL / Нейтрофил</h1><small>Прототип 0.2 · модель из фото</small></header>
+<header><h1>CELL / <span id="activeClass">Нейтрофил</span></h1><small>Прототип 0.3 · каталог клеток</small></header>
+<section id="catalogPanel" class="stat"><label>Тип клетки <select id="classSelect" disabled><option value="neutrophil">Нейтрофил</option></select></label><label>Экземпляр <select id="specimenSelect" disabled><option value="">Схема / свой PNG</option></select></label><p id="catalogStatus" class="hint">Каталог не подключён. Доступен исходный сценарий.</p><p id="classFacts"></p><p class="hint">Размеры — ориентиры для типа, не измерения конкретного фото. Игровая скорость условная. <a href="https://doi.org/10.1111/ijlh.12327">Морфология (ICSH)</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK563148/">Функции</a>.</p><p id="spriteStatus" role="status">Используется схема.</p></section>
 <div id="hud"><span class="stat">Поглощено: <strong id="score">0 / 12</strong></span><span class="stat">Время: <strong id="clock">0 с</strong></span><span class="stat">Готовность к фагоцитозу <progress id="cool" max="1" value="1"></progress></span></div>
 <canvas id="field" tabindex="0" width="960" height="540" aria-label="Игровое поле: нейтрофил и бактерии"></canvas>
 <div id="controls"><button id="engulf">Фагоцитоз (пробел)</button><button id="auto" aria-pressed="false">Хемотаксис: выкл.</button><button id="reset">Начать заново</button></div>
-<div id="appearance" class="stat"><label>Растровая модель (PNG с прозрачным фоном): <input id="spriteInput" type="file" accept="image/png"></label> <button id="clearSprite" type="button">Схематичная клетка</button> <span id="spriteStatus" role="status">Используется схема.</span><p class="hint">Можно открыть PNG из эксперимента MODEL-01. Файл остаётся на устройстве; он не загружается на сервер.</p></div><p id="status" role="status">Приблизьтесь к бактерии и нажмите «Фагоцитоз».</p>
+<div id="appearance" class="stat"><label>Растровая модель (PNG с прозрачным фоном): <input id="spriteInput" type="file" accept="image/png"></label> <button id="clearSprite" type="button">Схематичная клетка</button><p class="hint">Можно открыть PNG из эксперимента MODEL-01. Файл остаётся на устройстве; он не загружается на сервер.</p></div><p id="status" role="status">Приблизьтесь к бактерии и нажмите «Фагоцитоз».</p>
 <p class="hint">WASD / стрелки — движение. Если выбрано поле ввода или кнопка, нажмите на игровое поле для управления с клавиатуры. На телефоне или ПК можно нажать на поле, чтобы задать направление. Хемотаксис — условное автоматическое движение к ближайшей бактерии. Цветные зоны показывают условный химический сигнал.</p>
 <details><summary>Что моделирует игра</summary><p>Нейтрофил способен мигрировать к очагу воспаления по химическим сигналам и поглощать микроорганизмы. Игровая модель упрощает эти процессы: скорость, дальность, время восстановления и размеры объектов не являются измеренными биологическими величинами. Реальное уничтожение бактерий включает дополнительные внутриклеточные процессы.</p><p>По умолчанию используется процедурный рисунок. Импортированный PNG может содержать реальную клетку с удалённым фоном. При движении применяется ограниченная растровая деформация, а не физическая симуляция клеточной мембраны.</p></details>
 </main>
 <script src="cell-raster.js"></script>
+<script src="cell-types.js"></script>
+<script src="cell-catalog-data.js"></script>
 <script id="simulation">
 function createSimulation(opts={}) {
   const width=960,height=540,random=opts.random||Math.random;
-  const state={width,height,player:{x:120,y:270,r:24,vx:0,vy:0,cooldown:0,digestion:0},target:null,auto:false,eaten:0,elapsed:0,done:false,bacteria:[]};
+  const cell=CellTypes.get(opts.cellType||"neutrophil"),behavior=CellTypes.BEHAVIORS[cell.behavior];
+  const state={width,height,cellType:cell.id,behavior:cell.behavior,targetCount:behavior.targetCount,player:{x:120,y:270,r:cell.gameRadius,vx:0,vy:0,cooldown:0,digestion:0},target:null,auto:false,eaten:0,elapsed:0,done:false,bacteria:[]};
   const focus={x:720,y:270};
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
-  for(let i=0;i<12;i++){
+  for(let i=0;i<behavior.targetCount;i++){
     const a=2*Math.PI*random(), r=25+140*random();
     state.bacteria.push({id:i,x:focus.x+Math.cos(a)*r,y:focus.y+Math.sin(a)*r,phase:random()*Math.PI*2});
   }
@@ -33,11 +37,11 @@ function createSimulation(opts={}) {
     let dx=Number.isFinite(input.x)?input.x:0,dy=Number.isFinite(input.y)?input.y:0;
     if(!dx&&!dy){
       let t=state.target;
-      if(state.auto){t=state.bacteria.reduce((best,b)=>!best||Math.hypot(b.x-p.x,b.y-p.y)<Math.hypot(best.x-p.x,best.y-p.y)?b:best,null);}
+      if(state.auto&&behavior.chemotaxis){t=state.bacteria.reduce((best,b)=>!best||Math.hypot(b.x-p.x,b.y-p.y)<Math.hypot(best.x-p.x,best.y-p.y)?b:best,null);}
       if(t){const d=Math.hypot(t.x-p.x,t.y-p.y);if(d>4){dx=(t.x-p.x)/d;dy=(t.y-p.y)/d;}}
     }
     const l=Math.hypot(dx,dy),scale=l>1?1/l:1;
-    const speed=p.digestion>0?82:125;
+    const speed=p.digestion>0?behavior.digestionSpeed:behavior.speed;
     const ease=1-Math.exp(-dt*12);
     p.vx+=(dx*scale*speed-p.vx)*ease;p.vy+=(dy*scale*speed-p.vy)*ease;
     p.x=clamp(p.x+p.vx*dt,p.r,width-p.r);p.y=clamp(p.y+p.vy*dt,p.r,height-p.r);
@@ -46,10 +50,10 @@ function createSimulation(opts={}) {
       b.x=clamp(b.x+Math.cos(b.phase)*9*dt,35,width-35);
       b.y=clamp(b.y+Math.sin(b.phase)*9*dt,35,height-35);
     }
-    if(input.engulf&&p.cooldown<=0){
+    if(behavior.engulf&&input.engulf&&p.cooldown<=0){
       const closest=state.bacteria.reduce((best,b)=>!best||Math.hypot(b.x-p.x,b.y-p.y)<Math.hypot(best.x-p.x,best.y-p.y)?b:best,null);
-      if(closest&&Math.hypot(closest.x-p.x,closest.y-p.y)<=p.r+15){
-        state.bacteria=state.bacteria.filter(b=>b.id!==closest.id);state.eaten++;p.cooldown=.65;p.digestion=.8;
+      if(closest&&Math.hypot(closest.x-p.x,closest.y-p.y)<=p.r+behavior.engulfMargin){
+        state.bacteria=state.bacteria.filter(b=>b.id!==closest.id);state.eaten++;p.cooldown=behavior.cooldown;p.digestion=behavior.digestion;
         state.done=state.bacteria.length===0;
       }
     }
@@ -62,9 +66,11 @@ function createSimulation(opts={}) {
 const canvas=document.getElementById('field'),ctx=canvas.getContext('2d');
 const score=document.getElementById('score'),clock=document.getElementById('clock'),cool=document.getElementById('cool'),status=document.getElementById('status'),auto=document.getElementById('auto');
 let sim=createSimulation(),keys=new Set(),held=false,pulse=false,last=null;
-let sprite=null,spriteGeneration=0;
+let sprite=null,spriteGeneration=0,activeSpecimen=null,runtimeCatalog=null;
+const classSelect=document.getElementById("classSelect"),specimenSelect=document.getElementById("specimenSelect"),catalogStatus=document.getElementById("catalogStatus");
 const spriteInput=document.getElementById('spriteInput'),spriteStatus=document.getElementById('spriteStatus');
 spriteInput.addEventListener('change',async()=>{
+ if(sim.state.cellType!=='neutrophil')return;
  const generation=++spriteGeneration,file=spriteInput.files[0];if(!file)return;
  if(file.type!=='image/png'||file.size>8*1024*1024){spriteStatus.textContent='Нужен PNG до 8 МБ.';return;}
  const url=URL.createObjectURL(file);
@@ -73,20 +79,55 @@ spriteInput.addEventListener('change',async()=>{
  const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const g=c.getContext('2d');g.drawImage(img,0,0);const data=g.getImageData(0,0,c.width,c.height).data;
  let transparent=false,visible=false;for(let i=3;i<data.length;i+=4){if(data[i]===0)transparent=true;if(data[i]>0)visible=true;if(transparent&&visible)break;}
  if(!transparent||!visible)throw Error('PNG должен содержать и клетку, и прозрачный фон.');
- sprite=img;spriteStatus.textContent='Загружена модель: '+file.name;
+ sprite=img;activeSpecimen=null;syncSelections();spriteStatus.textContent='Загружена модель: '+file.name+' (тип внешнего PNG не проверен)';
  }catch(e){if(generation===spriteGeneration)spriteStatus.textContent='Ошибка: '+e.message;}finally{URL.revokeObjectURL(url);}
 });
-document.getElementById('clearSprite').addEventListener('click',()=>{spriteGeneration++;sprite=null;spriteInput.value='';spriteStatus.textContent='Используется схема.';});
+document.getElementById('clearSprite').addEventListener('click',()=>{if(sim.state.cellType!=='neutrophil')return;spriteGeneration++;sprite=null;activeSpecimen=null;spriteInput.value='';syncSelections();spriteStatus.textContent='Используется схема.';});
 const dirs=new Set(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','ц','ф','ы','в']);
-function reset(){sim=createSimulation();keys.clear();held=false;pulse=false;auto.setAttribute('aria-pressed','false');auto.textContent='Хемотаксис: выкл.';status.textContent='Приблизьтесь к бактерии и нажмите «Фагоцитоз».';}
-document.getElementById('reset').addEventListener('click',reset);
-auto.addEventListener('click',()=>{sim.state.auto=!sim.state.auto;sim.state.target=null;auto.setAttribute('aria-pressed',String(sim.state.auto));auto.textContent='Хемотаксис: '+(sim.state.auto?'вкл.':'выкл.');});
-const engage=document.getElementById('engulf');engage.addEventListener('click',()=>pulse=true);engage.addEventListener('pointerdown',()=>{held=true;pulse=true;});window.addEventListener('pointerup',()=>held=false);window.addEventListener('pointercancel',()=>held=false);
+function reset(type=sim.state.cellType){sim=createSimulation({cellType:type});keys.clear();held=false;pulse=false;auto.setAttribute('aria-pressed','false');auto.textContent='Хемотаксис: выкл.';refreshClassUI();}
+document.getElementById('reset').addEventListener('click',()=>reset());
+auto.addEventListener('click',()=>{if(!CellTypes.BEHAVIORS[sim.state.behavior].chemotaxis)return;sim.state.auto=!sim.state.auto;sim.state.target=null;auto.setAttribute('aria-pressed',String(sim.state.auto));auto.textContent='Хемотаксис: '+(sim.state.auto?'вкл.':'выкл.');});
+const engage=document.getElementById('engulf');engage.addEventListener('click',()=>{if(CellTypes.BEHAVIORS[sim.state.behavior].engulf)pulse=true;});engage.addEventListener('pointerdown',()=>{if(CellTypes.BEHAVIORS[sim.state.behavior].engulf){held=true;pulse=true;}});window.addEventListener('pointerup',()=>held=false);window.addEventListener('pointercancel',()=>held=false);
 function target(e){const r=canvas.getBoundingClientRect();sim.state.target={x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*540/r.height};}
 canvas.addEventListener('pointerdown',e=>{canvas.focus({preventScroll:true});target(e);canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(canvas.hasPointerCapture(e.pointerId))target(e);});
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(e.target instanceof HTMLElement&&(e.target.matches('input,textarea,select')||e.target.isContentEditable))return;if(k===' '&&e.target instanceof HTMLButtonElement)return;if(dirs.has(k)||k===' '){e.preventDefault();keys.add(k);if(dirs.has(k))sim.state.target=null;}});
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>{keys.clear();held=false;pulse=false;last=null;});document.addEventListener('visibilitychange',()=>{last=null;keys.clear();held=false;pulse=false;});
 const down=(...k)=>k.some(x=>keys.has(x));
+function refreshClassUI(){
+ const cell=CellTypes.get(sim.state.cellType),b=CellTypes.BEHAVIORS[cell.behavior];
+ document.getElementById('activeClass').textContent=cell.name;
+ document.getElementById('classFacts').textContent=cell.diameterUm.join('–')+' мкм (типичный диапазон). '+cell.description;
+ document.getElementById('hud').hidden=!b.scenario;auto.hidden=auto.disabled=!b.chemotaxis;engage.hidden=engage.disabled=!b.engulf;
+ document.getElementById('appearance').hidden=!b.scenario;
+ status.textContent=b.scenario?'Приблизьтесь к бактерии и нажмите «Фагоцитоз».':'Режим просмотра: перемещайте клетку. Её специальные способности ещё не реализованы.';
+ canvas.setAttribute('aria-label',b.scenario?'Игровое поле: нейтрофил и бактерии':'Поле просмотра: '+cell.name);
+}
+function showSpecimens(type,selected){
+ specimenSelect.replaceChildren();if(type==='neutrophil')specimenSelect.add(new Option('Схема / свой PNG',''));
+ for(const s of runtimeCatalog.groups[type])specimenSelect.add(new Option(s.id,s.id));
+ specimenSelect.value=selected|| (type==='neutrophil'?'':runtimeCatalog.groups[type][0].id);
+}
+function syncSelections(){if(!runtimeCatalog)return;classSelect.value=sim.state.cellType;showSpecimens(sim.state.cellType,activeSpecimen);}
+async function selectSpecimen(type,id){
+ if(!runtimeCatalog)return;const generation=++spriteGeneration;
+ const sample=runtimeCatalog.groups[type].find(s=>s.id===id);
+ if(!sample){syncSelections();return;}
+ spriteStatus.textContent='Загрузка модели: '+sample.id;
+ try{
+ const image=new Image();image.src=sample.dataUrl;await image.decode();if(generation!==spriteGeneration)return;
+ if(image.naturalWidth!==sample.width||image.naturalHeight!==sample.height)throw Error('Размер модели не совпадает с каталогом');
+ if(type!==sim.state.cellType)reset(type);
+ sprite=image;activeSpecimen=sample.id;spriteInput.value='';syncSelections();
+ spriteStatus.textContent='Модель: '+sample.id+' · WBCAtt+ · доля ядра в площади клетки: '+Math.round(sample.nucleusFraction*100)+'%';
+ }catch(e){if(generation===spriteGeneration){syncSelections();spriteStatus.textContent='Ошибка модели: '+e.message;}}
+}
+classSelect.addEventListener('change',()=>{if(!runtimeCatalog)return;const type=classSelect.value;showSpecimens(type,runtimeCatalog.groups[type][0].id);selectSpecimen(type,runtimeCatalog.groups[type][0].id);});
+specimenSelect.addEventListener('change',()=>{const type=classSelect.value,id=specimenSelect.value;if(id)selectSpecimen(type,id);else if(type==='neutrophil'&&sim.state.cellType==='neutrophil'){spriteGeneration++;sprite=null;activeSpecimen=null;spriteInput.value='';syncSelections();spriteStatus.textContent='Используется схема.';}});
+function initCatalog(){
+ refreshClassUI();if(!globalThis.CELL_CATALOG)return;
+ try{runtimeCatalog=CellTypes.catalog(globalThis.CELL_CATALOG);classSelect.replaceChildren();for(const c of Object.values(CellTypes.CLASSES))classSelect.add(new Option(c.name,c.id));classSelect.disabled=specimenSelect.disabled=false;catalogStatus.textContent='Каталог: '+runtimeCatalog.count+' моделей, по '+runtimeCatalog.perClass+' на тип. Морфологическая экспертиза ожидается. Источник и лицензии — ATTRIBUTION.txt.';syncSelections();selectSpecimen('neutrophil',runtimeCatalog.groups.neutrophil[0].id);}
+ catch(e){runtimeCatalog=null;classSelect.disabled=specimenSelect.disabled=true;catalogStatus.textContent='Ошибка каталога: '+e.message;}
+}
 const granules=Array.from({length:42},(_,i)=>{const a=i*2.39996,r=19*Math.sqrt((i+.5)/42);return [Math.cos(a)*r,Math.sin(a)*r,1+(i%3)*.22];});
 function draw(t){
  const s=sim.state,p=s.player;ctx.clearRect(0,0,960,540);
@@ -105,18 +146,18 @@ function draw(t){
  for(const [x,y,rx,ry,a] of [[-10,-9,8,10,-.3],[9,-4,8,10,.4],[0,12,8,8,0]]){ctx.beginPath();ctx.ellipse(x,y,rx,ry,a,0,Math.PI*2);ctx.fillStyle='#754785';ctx.fill();}
  ctx.restore();
  }
- ctx.beginPath();ctx.arc(0,0,p.r+15,0,Math.PI*2);ctx.setLineDash([4,5]);ctx.strokeStyle=p.cooldown?'#e4be8b88':'#b9efbd88';ctx.lineWidth=1.4;ctx.stroke();ctx.setLineDash([]);ctx.restore();
+ if(CellTypes.BEHAVIORS[s.behavior].engulf){ctx.beginPath();ctx.arc(0,0,p.r+15,0,Math.PI*2);ctx.setLineDash([4,5]);ctx.strokeStyle=p.cooldown?'#e4be8b88':'#b9efbd88';ctx.lineWidth=1.4;ctx.stroke();ctx.setLineDash([]);}ctx.restore();
  if(s.done){ctx.fillStyle='#101d24cc';ctx.fillRect(0,0,960,540);ctx.fillStyle='#e9f5dd';ctx.textAlign='center';ctx.font='bold 34px system-ui';ctx.fillText('Очаг очищен',480,260);ctx.font='18px system-ui';ctx.fillText('Учебный сценарий завершён',480,300);}
 }
 function frame(now){
  const dt=last===null?0:Math.min((now-last)/1000,.05);last=now;
  const x=Number(down('arrowright','d','в'))-Number(down('arrowleft','a','ф')),y=Number(down('arrowdown','s','ы'))-Number(down('arrowup','w','ц'));
  const prior=sim.state.eaten;sim.step(dt,{x,y,engulf:held||pulse||keys.has(' ')});if(dt>0)pulse=false;
- const s=sim.state;score.textContent=s.eaten+' / 12';clock.textContent=Math.floor(s.elapsed)+' с';cool.value=1-s.player.cooldown/.65;
+ const s=sim.state;const b=CellTypes.BEHAVIORS[s.behavior];score.textContent=s.eaten+' / '+s.targetCount;clock.textContent=Math.floor(s.elapsed)+' с';cool.value=b.cooldown?1-s.player.cooldown/b.cooldown:1;
  if(s.done)status.textContent='Все 12 бактерий поглощены. Сценарий завершён.';
  else if(s.eaten!==prior)status.textContent='Бактерия поглощена. Идёт условное переваривание.';
  draw(now/1000);requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+initCatalog();requestAnimationFrame(frame);
 </script>
 </body></html>

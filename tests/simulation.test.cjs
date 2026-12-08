@@ -5,7 +5,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const source=html.match(/<script id="simulation">([\s\S]*?)<\/script>/)[1];
-const sandbox={};vm.createContext(sandbox);vm.runInContext(source,sandbox);
+const sandbox={CellTypes:require('../cell-types.js')};vm.createContext(sandbox);vm.runInContext(source,sandbox);
 const fresh=()=>sandbox.createSimulation({random:()=>0.5});
 test('spawns 12 bacteria',()=>{assert.equal(fresh().state.bacteria.length,12)});
 test('player moves right',()=>{const m=fresh(),x=m.state.player.x;m.step(.05,{x:1});assert.ok(m.state.player.x>x)});
@@ -15,3 +15,6 @@ test('cooldown prevents immediate second consumption',()=>{const m=fresh(),p=m.s
 test('auto mode can finish scenario',()=>{const m=fresh();m.state.auto=true;for(let i=0;i<2400&&!m.state.done;i++)m.step(.05,{engulf:true});assert.equal(m.state.done,true);assert.equal(m.state.eaten,12)});
 test('player stays inside field',()=>{const m=fresh();for(let i=0;i<600;i++)m.step(.05,{x:-1,y:-1});assert.ok(m.state.player.x>=m.state.player.r);assert.ok(m.state.player.y>=m.state.player.r)});
 test('completed scenario does not advance simulation',()=>{const m=fresh();m.state.done=true;const t=m.state.elapsed;m.step(.05,{x:1,engulf:true});assert.equal(m.state.elapsed,t)});
+
+test('other classes use preview behavior, not neutrophil scenario',()=>{for(const cellType of ['eosinophil','basophil','lymphocyte','monocyte']){const m=sandbox.createSimulation({cellType,random:()=>.5});assert.equal(m.state.cellType,cellType);assert.equal(m.state.behavior,'preview');assert.equal(m.state.targetCount,0);assert.equal(m.state.bacteria.length,0);m.state.auto=true;m.step(.05,{engulf:true});assert.equal(m.state.eaten,0);assert.equal(m.state.done,false)}});
+test('class radius does not come from specimen crop pixels',()=>{const n=fresh(),m=sandbox.createSimulation({cellType:'monocyte'});assert.equal(n.state.player.r,24);assert.equal(m.state.player.r,37);assert.throws(()=>sandbox.createSimulation({cellType:'unknown'}),/Unknown cell class/)});

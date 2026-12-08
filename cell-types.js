@@ -1,0 +1,44 @@
+/* Class facts, gameplay behavior and visual specimens are independent. */
+(function(root){
+  'use strict';
+  const SIZE_SOURCE='https://doi.org/10.1111/ijlh.12327';
+  const FUNCTION_SOURCE='https://www.ncbi.nlm.nih.gov/books/NBK563148/';
+  const definitions=[
+    ['neutrophil','Нейтрофил',[10,14],12,'Фагоцитоз микроорганизмов; врождённый иммунный ответ.','neutrophil'],
+    ['eosinophil','Эозинофил',[12,17],14.5,'Участие в защите от паразитов и аллергическом воспалении.','preview'],
+    ['basophil','Базофил',[10,16],13,'Высвобождение медиаторов воспаления, участие в аллергических реакциях.','preview'],
+    ['lymphocyte','Лимфоцит',[10,16],13,'Иммунный ответ; конкретная функция зависит от подтипа (B, T, NK).','preview'],
+    ['monocyte','Моноцит',[15,22],18.5,'Фагоцитоз, дифференцировка в макрофаги и другие клетки миелоидного ряда.','preview']
+  ];
+  const CLASSES=Object.freeze(Object.fromEntries(definitions.map(([id,name,diameterUm,displayDiameterUm,description,behavior])=>[id,Object.freeze({
+    id,name,diameterUm:Object.freeze(diameterUm),displayDiameterUm,description,behavior,
+    gameRadius:2*displayDiameterUm
+  })])));
+  const BEHAVIORS=Object.freeze({
+    neutrophil:Object.freeze({scenario:true,targetCount:12,speed:125,digestionSpeed:82,engulf:true,chemotaxis:true,cooldown:.65,digestion:.8,engulfMargin:15}),
+    preview:Object.freeze({scenario:false,targetCount:0,speed:125,digestionSpeed:125,engulf:false,chemotaxis:false,cooldown:0,digestion:0,engulfMargin:0})
+  });
+  function get(id){
+    if(!Object.hasOwn(CLASSES,id))throw Error('Unknown cell class: '+id);
+    return CLASSES[id];
+  }
+  function catalog(data){
+    if(!data||data.schema!==1||!Array.isArray(data.samples)||!data.samples.length||data.samples.length>500)throw Error('Invalid runtime catalog');
+    const seen=new Set(), hashes=new Set(), groups=Object.fromEntries(Object.keys(CLASSES).map(k=>[k,[]]));
+    for(const s of data.samples){
+      get(s.cellType);
+      if(!/^[A-Za-z0-9_-]+$/.test(s.id)||seen.has(s.id)||!(/^[a-f0-9]{64}$/).test(s.sha256)||hashes.has(s.sha256)
+          ||!Number.isInteger(s.width)||!Number.isInteger(s.height)||s.width<1||s.height<1||s.width>2048||s.height>2048
+          ||typeof s.dataUrl!=='string'||!s.dataUrl.startsWith('data:image/png;base64,')||s.dataUrl.length>8*1024*1024
+          ||!Number.isFinite(s.nucleusFraction)||s.nucleusFraction<=0||s.nucleusFraction>=1)throw Error('Invalid or duplicate specimen: '+s.id);
+      seen.add(s.id);hashes.add(s.sha256);groups[s.cellType].push(Object.freeze({...s}));
+    }
+    const size=groups.neutrophil.length;
+    if(!size||Object.values(groups).some(g=>g.length!==size))throw Error('Unbalanced catalog');
+    for(const g of Object.values(groups))Object.freeze(g);
+    return Object.freeze({groups:Object.freeze(groups),count:data.samples.length,perClass:size});
+  }
+  const api={CLASSES,BEHAVIORS,SIZE_SOURCE,FUNCTION_SOURCE,get,catalog};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  else root.CellTypes=api;
+})(typeof globalThis==='undefined'?this:globalThis);
