@@ -137,7 +137,10 @@ test("verified expansion copies compatible history once without altering old rec
   assert.equal(storage.getItem(h.key(identity)), oldRaw);
   h.record(migrated.history, "photo", g.neutrophil[0], true);
   h.save(storage, migrated.history);
-  assert.equal(h.open(storage, nextId, g, identity).history.modes.photo[g.neutrophil[0].photoSha256].pending, false);
+  assert.equal(
+    h.open(storage, nextId, g, identity).history.modes.photo[g.neutrophil[0].photoSha256].pending,
+    false,
+  );
   h.save(storage, h.empty(nextId));
   assert.deepEqual(h.open(storage, nextId, g, identity).history, h.empty(nextId));
 });
@@ -160,8 +163,10 @@ test("migration remains usable if writing the new key is blocked", () => {
   const old = h.empty(identity);
   h.record(old, "photo", g.neutrophil[0], false);
   const storage = {
-    getItem: (key) => key === h.key(identity) ? JSON.stringify(old) : null,
-    setItem: () => { throw Error("blocked"); },
+    getItem: (key) => (key === h.key(identity) ? JSON.stringify(old) : null),
+    setItem: () => {
+      throw Error("blocked");
+    },
   };
   const migrated = h.open(storage, "b".repeat(64), g, identity);
   assert.equal(migrated.status, "unavailable");

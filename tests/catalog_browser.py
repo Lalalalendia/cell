@@ -118,19 +118,24 @@ def verify_lazy_start(page, report):
     check(
         page.evaluate(
             "count=>runtimeCatalog.count===count && Object.values(runtimeCatalog.groups).flat().every(s=>!('dataUrl' in s) && s.spritePath.endsWith('.png'))",
-            CATALOG_COUNT
+            CATALOG_COUNT,
         ),
         "metadata-only manifest",
     )
     report["model_urls_at_boot"] = count
-    print(f"PROOF DATA03-LAZY 1/{CATALOG_COUNT} starter images; metadata only", flush=True)
+    print(
+        f"PROOF DATA03-LAZY 1/{CATALOG_COUNT} starter images; metadata only", flush=True
+    )
 
 
 def verify_catalog(page, output, report):
     expect(page.locator("#catalogStatus")).to_contain_text(f"{CATALOG_COUNT} моделей")
     page.wait_for_function("activeSpecimen!==null && window.__cellDraw.count>0")
     check(
-        page.evaluate("([count,per])=>runtimeCatalog.count===count && runtimeCatalog.perClass===per", [CATALOG_COUNT, PER_CLASS]),
+        page.evaluate(
+            "([count,per])=>runtimeCatalog.count===count && runtimeCatalog.perClass===per",
+            [CATALOG_COUNT, PER_CLASS],
+        ),
         "runtime class counts",
     )
     groups = page.evaluate(
@@ -678,8 +683,14 @@ def run(bundle, output):
         report["unique_model_urls"] = page.evaluate(
             "new Set(window.__modelRequests).size"
         )
-        check(report["unique_model_urls"] == CATALOG_COUNT, "all distinct local model URLs")
-        print(f"PROOF DATA03-PNG {CATALOG_COUNT}/{CATALOG_COUNT} distinct local URLs", flush=True)
+        check(
+            report["unique_model_urls"] == CATALOG_COUNT,
+            "all distinct local model URLs",
+        )
+        print(
+            f"PROOF DATA03-PNG {CATALOG_COUNT}/{CATALOG_COUNT} distinct local URLs",
+            flush=True,
+        )
         verify_eosinophil(page, output, groups, report)
         verify_basophil(page, output, groups, report)
         verify_monocyte_migration(page, output, report)
@@ -698,7 +709,10 @@ def run(bundle, output):
     (output / "report.json").write_text(
         json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8"
     )
-    print(f"PROOF GAME02-ALL {CATALOG_COUNT}/{CATALOG_COUNT}; 5/5 classes; zero browser errors", flush=True)
+    print(
+        f"PROOF GAME02-ALL {CATALOG_COUNT}/{CATALOG_COUNT}; 5/5 classes; zero browser errors",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

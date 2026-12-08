@@ -92,7 +92,9 @@ def main():
     parser.add_argument("mode", choices=("seal", "verify"))
     args = parser.parse_args()
     count = (seal if args.mode == "seal" else verify)(args.root)
-    print(f"PROOF CI01-CACHE {args.mode}: {count} files verified; 3 + {CATALOG_COUNT} specimens")
+    print(
+        f"PROOF CI01-CACHE {args.mode}: {count} files verified; 3 + {CATALOG_COUNT} specimens"
+    )
 
 
 if __name__ == "__main__":

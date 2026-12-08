@@ -56,7 +56,10 @@ def verify_classes(page, rows, output):
         verify_pair(page, group[-1])
         page.screenshot(path=str(output / (cell + ".png")), full_page=True)
     assert len(visited) == CATALOG_COUNT
-    print(f"PROOF ATLAS04-PAIRS {CATALOG_COUNT}/{CATALOG_COUNT} pairs; 5/5 classes; 7/7 roles", flush=True)
+    print(
+        f"PROOF ATLAS04-PAIRS {CATALOG_COUNT}/{CATALOG_COUNT} pairs; 5/5 classes; 7/7 roles",
+        flush=True,
+    )
 
 
 def verify_mobile(page, rows, output):

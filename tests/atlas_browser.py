@@ -226,12 +226,20 @@ def verify_catalog_upgrade(browser, bundle, rows):
     previous = {
         "schema": 1,
         "catalogId": BASELINE_SHA,
-        "modes": {"photo": {rows[0]["photoSha256"]: {"attempted": 1, "wrong": 1, "pending": True}}, "sprite": {}, "reverse": {}},
+        "modes": {
+            "photo": {
+                rows[0]["photoSha256"]: {"attempted": 1, "wrong": 1, "pending": True}
+            },
+            "sprite": {},
+            "reverse": {},
+        },
     }
     page.add_init_script(
-        "const key = " + json.dumps("cell.atlas.history.v1:" + BASELINE_SHA)
+        "const key = "
+        + json.dumps("cell.atlas.history.v1:" + BASELINE_SHA)
         + "; if (!localStorage.getItem(key)) localStorage.setItem(key,"
-        + json.dumps(json.dumps(previous)) + ");"
+        + json.dumps(json.dumps(previous))
+        + ");"
     )
     page.goto((bundle / "atlas.html").resolve().as_uri())
     expect(page.locator("#atlasStorage")).to_have_attribute("data-state", "migrated")
@@ -248,9 +256,18 @@ def verify_catalog_upgrade(browser, bundle, rows):
     expect(page.locator("#atlasStorage")).to_have_attribute("data-state", "ready")
     assert history_total(page, 2) == 2
     assert history_total(page, 4) == 0
-    assert page.evaluate("(key)=>JSON.parse(localStorage.getItem(key))", "cell.atlas.history.v1:" + BASELINE_SHA) == previous
+    assert (
+        page.evaluate(
+            "(key)=>JSON.parse(localStorage.getItem(key))",
+            "cell.atlas.history.v1:" + BASELINE_SHA,
+        )
+        == previous
+    )
     page.close()
-    print("PROOF MODEL03-HISTORY compatible history copied once; old history intact; review corrected", flush=True)
+    print(
+        "PROOF MODEL03-HISTORY compatible history copied once; old history intact; review corrected",
+        flush=True,
+    )
 
 
 def run(bundle, output):
