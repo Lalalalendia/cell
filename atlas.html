@@ -26,6 +26,14 @@
             <option value="reverse">Название → фотография</option>
           </select></label
         >
+        <label
+          >Тренировка
+          <select id="atlasTraining" disabled>
+            <option value="balanced">Все классы</option>
+            <option value="review">Повторение ошибок</option>
+            <option value="weak">Акцент на слабом классе</option>
+          </select></label
+        >
         <button id="atlasRestart" type="button" disabled>Новая сессия</button>
       </section>
       <section class="stat atlas-task">
@@ -50,8 +58,30 @@
           <tbody id="atlasStats"></tbody>
         </table>
         <p class="hint">
-          Новая сессия и смена режима сбрасывают статистику. Данные не отправляются на сервер.
+          Новая сессия и смена режима сбрасывают только текущую статистику.
         </p>
+      </section>
+      <section class="stat">
+        <h2>История обучения — выбранный режим</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Класс</th>
+              <th>Ответы</th>
+              <th>Ошибки</th>
+              <th>Повторить</th>
+            </tr>
+          </thead>
+          <tbody id="atlasHistory"></tbody>
+        </table>
+        <p id="atlasStorage" class="hint" role="status">Проверка хранилища…</p>
+        <p class="hint">
+          Повторение включает клетки, в которых последний ответ был неверным. Тренировка слабого
+          класса добавляет больше заданий по классу с наибольшей долей ошибок, но сохраняет другие
+          классы. История хранится отдельно для каждого режима и каталога. Данные не отправляются
+          на сервер.
+        </p>
+        <button id="atlasHistoryReset" type="button" disabled>Очистить всю историю</button>
       </section>
       <p class="hint">
         Исходные фотографии сохранены без перекодирования. Лимфоциты распознаются только на уровне
