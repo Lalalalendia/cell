@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "productionLines": [
+    400,
+    600
+  ],
+  "testLines": [
+    800,
+    1000
+  ],
+  "functionLines": [
+    60,
+    100
+  ],
+  "complexity": [
+    10,
+    20
+  ],
+  "fanOut": [
+    5,
+    8
+  ],
+  "fanInWarning": 10,
+  "gitBytes": [
+    500000,
+    2000000
+  ],
+  "textureBytes": [
+    100000,
+    512000
+  ],
+  "plannedBuildBudgets": {
+    "manifestBytes": [
+      500000,
+      2000000
+    ],
+    "startupBytes": [
+      10000000,
+      20000000
+    ],
+    "assetPackBytes": [
+      25000000,
+      50000000
+    ]
+  },
+  "plannedCiBudgets": {
+    "workflowMaximum": 3,
+    "sourceDownloadsMaximum": 1,
+    "chromiumInstallsMaximum": 1,
+    "unitP90Seconds": [
+      120,
+      300
+    ],
+    "integrationP90Seconds": [
+      300,
+      600
+    ]
+  }
+}

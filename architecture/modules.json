@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "modules": {
+    "index.html": {
+      "layer": "entry",
+      "exports": [],
+      "deps": [
+        "cell-raster.js",
+        "cell-camera.js",
+        "cell-types.js",
+        "cell-catalog-data.js"
+      ]
+    },
+    "cell-raster.js": {
+      "layer": "render",
+      "exports": [
+        "CellRaster"
+      ],
+      "deps": []
+    },
+    "cell-camera.js": {
+      "layer": "core",
+      "exports": [
+        "CellCamera"
+      ],
+      "deps": []
+    },
+    "cell-types.js": {
+      "layer": "core",
+      "exports": [
+        "CellTypes"
+      ],
+      "deps": []
+    },
+    "cell-catalog-data.js": {
+      "layer": "data",
+      "exports": [
+        "CELL_CATALOG"
+      ],
+      "deps": []
+    },
+    "tools/build_models.py": {
+      "layer": "tool",
+      "exports": [],
+      "deps": []
+    },
+    "tools/build_catalog.py": {
+      "layer": "tool",
+      "exports": [],
+      "deps": [
+        "tools/build_models.py"
+      ]
+    },
+    "tools/pack_game.py": {
+      "layer": "tool",
+      "exports": [],
+      "deps": [
+        "tools/build_models.py",
+        "tools/build_catalog.py"
+      ]
+    }
+  }
+}

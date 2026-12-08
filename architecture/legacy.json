@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "bootstrapBase": "dd5b71805d7d7fd0267509602901bddbb40b14e7",
+  "files": {
+    "cell-types.js": "c04649f232f8390910f87866a22737cba299578f",
+    "index.html": "a0d84b38eb7af672050e8b8900ca817bee6baf13",
+    "tests/browser_smoke.py": "7aabf8db0e20cbae4994eac7fc79048295760258",
+    "tests/catalog_browser.py": "9cd610552165e37d0bcdc45299fefe28420d19ab",
+    "tools/build_catalog.py": "1da98bd9f93eb6d9facc461e1256aa3609546ba5",
+    "tools/pack_game.py": "0050a5a18c18baa00feec06c9d9829cdfa113cd1"
+  }
+}
