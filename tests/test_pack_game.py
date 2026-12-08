@@ -95,6 +95,9 @@ class PackTests(unittest.TestCase):
             )
             self.assertTrue((output / "index.html").is_file())
             self.assertTrue((output / "atlas.html").is_file())
+            self.assertTrue((output / "reference.html").is_file())
+            self.assertTrue((output / "atlas/reference.js").is_file())
+            self.assertTrue((output / "atlas/reference.css").is_file())
             self.assertTrue((output / "atlas/quiz.js").is_file())
             self.assertEqual(
                 result["photo_bytes"], sum(s["photoBytes"] for s in data["samples"])
