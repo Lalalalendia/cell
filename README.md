@@ -99,3 +99,7 @@ The HTML is markup only, styles are separate, and local classic scripts declare 
 ## ARCH-02b: remove the remaining legacy exceptions
 
 Cell catalog validation is decomposed into independent predicates; dataset processing separates candidate selection, decoding, audit, persistence and report construction. Browser regression runners retain their original assertions and evidence but delegate to bounded scenario/phase functions. No policy exemptions remain. Exact manifest and gameplay regressions are required before merge. Dataset/build budgets and CI duplication are handled by DATA-03 and CI-01.
+
+## DATA-03: metadata-only catalog and lossless external sprites
+
+The offline bundle uses schema 2 and local SHA-256-addressed PNG files; no inline base64. Only the selected image is decoded at startup. The complete starter directory, both manifests, individual textures and class asset groups have enforced size budgets. Package creation is staged and verified before publication. Source manifests and pixels stay identical; source photos and masks remain in the full model artifact. External optional pack discovery is not implemented yet.

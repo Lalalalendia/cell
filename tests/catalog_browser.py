@@ -95,6 +95,35 @@ def verify_profile(page, cell, state):
         )
 
 
+MODEL_REQUESTS = """
+(() => {
+  window.__modelRequests = [];
+  const original = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+  Object.defineProperty(HTMLImageElement.prototype, 'src', {
+    ...original,
+    set(value) {
+      if (String(value).includes('/assets/models/')) window.__modelRequests.push(String(value));
+      original.set.call(this, value);
+    }
+  });
+})();
+"""
+
+
+def verify_lazy_start(page, report):
+    page.wait_for_function("activeSpecimen!==null && window.__cellDraw.count>0")
+    count = page.evaluate("new Set(window.__modelRequests).size")
+    check(count == 1, "only selected starter texture loaded")
+    check(
+        page.evaluate(
+            "runtimeCatalog.count===100 && Object.values(runtimeCatalog.groups).flat().every(s=>!('dataUrl' in s) && s.spritePath.endsWith('.png'))"
+        ),
+        "metadata-only manifest",
+    )
+    report["model_urls_at_boot"] = count
+    print("PROOF DATA03-LAZY 1/100 starter images; metadata only", flush=True)
+
+
 def verify_catalog(page, output, report):
     expect(page.locator("#catalogStatus")).to_contain_text("100 моделей")
     page.wait_for_function("activeSpecimen!==null && window.__cellDraw.count>0")
@@ -116,7 +145,7 @@ def verify_catalog(page, output, report):
         for row in rows:
             page.locator("#specimenSelect").select_option(row["id"])
             page.wait_for_function(
-                "(a)=>activeSpecimen===a[0] && sprite.naturalWidth===a[1] && sprite.naturalHeight===a[2] && sprite.src===runtimeCatalog.groups[sim.state.cellType].find(s=>s.id===a[0]).dataUrl && window.__cellDraw.last?.width===a[1] && window.__cellDraw.last?.height===a[2]",
+                "(a)=>activeSpecimen===a[0] && sprite.naturalWidth===a[1] && sprite.naturalHeight===a[2] && sprite.src===new URL(runtimeCatalog.groups[sim.state.cellType].find(s=>s.id===a[0]).spritePath,document.baseURI).href && window.__cellDraw.last?.width===a[1] && window.__cellDraw.last?.height===a[2]",
                 arg=[row["id"], row["width"], row["height"]],
             )
             check(
@@ -589,6 +618,7 @@ def run(bundle, output):
             viewport={"width": 1280, "height": 1000}, device_scale_factor=1
         )
         context.add_init_script(OBSERVE)
+        context.add_init_script(MODEL_REQUESTS)
         page = context.new_page()
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.on(
@@ -596,7 +626,13 @@ def run(bundle, output):
             lambda msg: errors.append(msg.text) if msg.type == "error" else None,
         )
         page.goto((bundle / "index.html").resolve().as_uri())
+        verify_lazy_start(page, report)
         groups = verify_catalog(page, output, report)
+        report["unique_model_urls"] = page.evaluate(
+            "new Set(window.__modelRequests).size"
+        )
+        check(report["unique_model_urls"] == 100, "100 distinct local model URLs")
+        print("PROOF DATA03-PNG 100/100 distinct local URLs", flush=True)
         verify_eosinophil(page, output, groups, report)
         verify_basophil(page, output, groups, report)
         verify_monocyte_migration(page, output, report)

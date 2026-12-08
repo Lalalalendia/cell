@@ -29,20 +29,6 @@
     100000,
     512000
   ],
-  "plannedBuildBudgets": {
-    "manifestBytes": [
-      500000,
-      2000000
-    ],
-    "startupBytes": [
-      10000000,
-      20000000
-    ],
-    "assetPackBytes": [
-      25000000,
-      50000000
-    ]
-  },
   "plannedCiBudgets": {
     "workflowMaximum": 3,
     "sourceDownloadsMaximum": 1,
@@ -54,6 +40,20 @@
     "integrationP90Seconds": [
       300,
       600
+    ]
+  },
+  "buildBudgets": {
+    "manifestBytes": [
+      500000,
+      2000000
+    ],
+    "startupBytes": [
+      10000000,
+      20000000
+    ],
+    "assetPackBytes": [
+      25000000,
+      50000000
     ]
   }
 }

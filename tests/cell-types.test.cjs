@@ -9,7 +9,8 @@ const samples = () =>
     width: 100,
     height: 90,
     nucleusFraction: 0.4,
-    dataUrl: "data:image/png;base64,AAAA",
+    spritePath: `assets/models/${cellType}/${String(i + 1).repeat(64)}.png`,
+    spriteBytes: 1234,
   }));
 test("five classes and separate gameplay definitions", () => {
   assert.equal(Object.keys(t.CLASSES).length, 5);
@@ -19,7 +20,7 @@ test("five classes and separate gameplay definitions", () => {
   assert.equal(t.BEHAVIORS.preview.chemotaxis, false);
 });
 test("catalog groups and class facts are immutable", () => {
-  const c = t.catalog({ schema: 1, samples: samples() });
+  const c = t.catalog({ schema: 2, samples: samples() });
   assert.equal(c.count, 5);
   assert.equal(c.perClass, 1);
   assert.ok(Object.isFrozen(c.groups.neutrophil));
@@ -31,12 +32,17 @@ test("catalog rejects duplicate, unknown and unbalanced records", () => {
     (s) => (s[1].sha256 = s[0].sha256),
     (s) => (s[1].cellType = "unknown"),
     (s) => s.pop(),
-    (s) => (s[0].dataUrl = "https://example.com/image.png"),
+    (s) => (s[0].spritePath = "https://example.com/image.png"),
+    (s) => (s[0].spritePath = "../image.png"),
+    (s) => (s[0].spritePath = "assets/models/neutrophil/other.png"),
+    (s) => (s[0].spriteBytes = 512001),
+    (s) => (s[0].spriteBytes = 0),
+    (s) => (s[0].dataUrl = "data:image/png;base64,AAAA"),
     (s) => (s[0].width = 0),
   ]) {
     const rows = samples();
     change(rows);
-    assert.throws(() => t.catalog({ schema: 1, samples: rows }));
+    assert.throws(() => t.catalog({ schema: 2, samples: rows }));
   }
 });
 
@@ -75,4 +81,11 @@ test("three immutable functional roles share only the generic lymphocyte class",
   assert.throws(() => t.getLymphRole("cd4"), /Unknown lymphocyte role/);
   assert.equal(t.BEHAVIORS.lymphocyte.engulf, false);
   assert.equal(t.BEHAVIORS.lymphocyte.lymphocyte, true);
+});
+
+test("schema 2 rejects old inline catalogs and accepts exact texture budget", () => {
+  const rows = samples();
+  assert.throws(() => t.catalog({ schema: 1, samples: rows }), /Invalid runtime catalog/);
+  rows[0].spriteBytes = 512000;
+  assert.equal(t.catalog({ schema: 2, samples: rows }).count, 5);
 });

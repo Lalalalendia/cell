@@ -54,17 +54,28 @@ def png_bytes(mode, color):
 
 def evidence(page, output, name):
     frame = page.evaluate("""() => ({
-        image:document.querySelector('#field').toDataURL('image/png'),
+        image:(()=>{try{return document.querySelector('#field').toDataURL('image/png')}
+          catch(e){if(e.name!=='SecurityError')throw e;return null;}})(),
         x:sim.state.player.x,y:sim.state.player.y,
         camera:{...viewCamera},screen:CellCamera.worldToScreen(viewCamera,sim.state.player.x,sim.state.player.y),
         draw:window.__cellDraw.last
     })""")
-    raw = base64.b64decode(frame["image"].split(",", 1)[1])
+    # file:// PNGs have opaque origins in Chromium. Preserve security settings.
+    if frame["image"] is None:
+        raw = page.locator("#field").screenshot(animations="disabled", scale="css")
+        frame["capture"] = "browser-screenshot"
+    else:
+        raw = base64.b64decode(frame["image"].split(",", 1)[1])
+        frame["capture"] = "canvas-readback"
     (output / (name + "-canvas.png")).write_bytes(raw)
     with Image.open(io.BytesIO(raw)) as im:
-        x, y = round(frame["screen"]["x"]), round(frame["screen"]["y"])
-        r = round(48 * frame["camera"]["scale"])
-        im.crop((x - r, y - r, x + r, y + r)).resize(
+        sx = im.width / frame["camera"]["width"]
+        sy = im.height / frame["camera"]["height"]
+        x = round(frame["screen"]["x"] * sx)
+        y = round(frame["screen"]["y"] * sy)
+        rx = round(48 * frame["camera"]["scale"] * sx)
+        ry = round(48 * frame["camera"]["scale"] * sy)
+        im.crop((x - rx, y - ry, x + rx, y + ry)).resize(
             (288, 288), Image.Resampling.NEAREST
         ).save(output / (name + "-detail.png"))
     page.screenshot(
