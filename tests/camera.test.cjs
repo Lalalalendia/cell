@@ -91,7 +91,9 @@ test("offscreen arrow lies on the inset edge and points toward the target", () =
     const m = c.edgeMarker(v, player, target);
     assert.ok(m.x >= 32 - 1e-8 && m.x <= v.width - 32 + 1e-8);
     assert.ok(m.y >= 32 - 1e-8 && m.y <= v.height - 32 + 1e-8);
-    assert.ok([m.x - 32, m.y - 32, v.width - 32 - m.x, v.height - 32 - m.y].some(n => Math.abs(n) < 1e-8));
+    assert.ok(
+      [m.x - 32, m.y - 32, v.width - 32 - m.x, v.height - 32 - m.y].some((n) => Math.abs(n) < 1e-8),
+    );
     assert.equal(m.angle, Math.atan2(target.y - player.y, target.x - player.x));
   }
 });
