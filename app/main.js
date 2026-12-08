@@ -49,7 +49,8 @@ const CellApp = {
   },
   observe(app) {
     // Existing browser proof API; runtime modules communicate via app, never these globals.
-    for (const key of ["sim", "sprite", "viewCamera", "activeSpecimen", "runtimeCatalog", "canvas"]) {
+    const keys = ["sim", "sprite", "viewCamera", "activeSpecimen", "runtimeCatalog", "canvas"];
+    for (const key of keys) {
       Object.defineProperty(globalThis, key, { configurable: true, get: () => app[key] });
     }
   },
