@@ -1,0 +1,184 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #101d24;
+  color: #e5eef0;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 1200px;
+  margin: auto;
+  padding: 16px;
+}
+h1 {
+  font-size: 24px;
+}
+h2 {
+  font-size: 19px;
+  margin-top: 0;
+}
+p {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+section {
+  padding: 14px;
+  margin: 14px 0;
+  background: #1a2c35;
+  border: 1px solid #405760;
+  border-radius: 8px;
+}
+label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  color: inherit;
+  background: #263d48;
+  border: 1px solid #63808c;
+  border-radius: 5px;
+  padding: 9px;
+  min-width: 0;
+  min-height: 44px;
+}
+textarea {
+  width: 100%;
+}
+select,
+input {
+  width: 100%;
+}
+button:not(:disabled) {
+  cursor: pointer;
+}
+:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+a {
+  color: #9cdbef;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+.controls,
+.images {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.file-label {
+  flex: 1 1 220px;
+}
+.images figure {
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+}
+.images img {
+  display: block;
+  width: 100%;
+  height: 260px;
+  object-fit: contain;
+  background: #30434b;
+  border: 1px solid #516976;
+  border-radius: 6px;
+}
+.images figcaption {
+  margin-top: 6px;
+}
+dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 8px 12px;
+}
+dt {
+  color: #b7d5e0;
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#reviewMessage {
+  color: #f4d28a;
+}
+@media (max-width: 680px) {
+  main {
+    padding: 10px;
+  }
+  section {
+    padding: 10px;
+  }
+  .controls,
+  .images {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .images img {
+    height: 190px;
+  }
+  .actions button {
+    flex: 1 1 130px;
+  }
+  dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+.legend i {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border: 1px solid #889da6;
+  border-radius: 2px;
+}
+.mask0 {
+  background: #1e2830;
+}
+.mask1 {
+  background: #f19f3d;
+}
+.mask2 {
+  background: #33ccee;
+}
+.mask3 {
+  background: #f078f0;
+}
+.mask4 {
+  background: #ff007c;
+}
+.mask5 {
+  background: #3df53d;
+}
