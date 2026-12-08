@@ -7,7 +7,7 @@
     ['neutrophil','Нейтрофил',[10,14],12,'Фагоцитоз микроорганизмов; врождённый иммунный ответ.','neutrophil'],
     ['eosinophil','Эозинофил',[12,17],14.5,'Участие в защите от гельминтов и аллергическом воспалении. Гранулярные белки могут повреждать поверхность паразита.','eosinophil'],
     ['basophil','Базофил',[10,16],13,'IgE-зависимая и другие формы активации; высвобождение гистамина и других медиаторов воспаления.','basophil'],
-    ['lymphocyte','Лимфоцит',[10,16],13,'Иммунный ответ; конкретная функция зависит от подтипа (B, T, NK).','preview'],
+    ['lymphocyte','Лимфоцит',[10,16],13,'Иммунный ответ зависит от подтипа. Выберите учебную роль B, CD8⁺ T или NK; фотографии не типированы.','lymphocyte'],
     ['monocyte','Моноцит',[15,22],18.5,'Фагоцитоз; миграция в ткани и возможная дифференцировка в макрофаги или другие моноцит-производные клетки.','monocyte']
   ];
   const CLASSES=Object.freeze(Object.fromEntries(definitions.map(([id,name,diameterUm,displayDiameterUm,description,behavior])=>[id,Object.freeze({
@@ -19,8 +19,18 @@
     eosinophil:Object.freeze({scenario:true,targetCount:0,speed:115,digestionSpeed:115,engulf:false,chemotaxis:false,degranulate:true,cooldown:1.2,digestion:0,engulfMargin:0,contactMargin:10,burstDamage:25,bursts:4}),
     basophil:Object.freeze({scenario:true,targetCount:0,speed:110,digestionSpeed:110,engulf:false,chemotaxis:false,histamine:true,cooldown:0,digestion:0,engulfMargin:0,activationMargin:18,observationSeconds:3}),
     monocyte:Object.freeze({scenario:true,targetCount:0,speed:105,digestionSpeed:75,engulf:false,chemotaxis:false,monocyte:true,cooldown:.7,digestion:.6,engulfMargin:0,crossingSeconds:1.2,differentiationSeconds:2.5,macrophageRadius:44,debrisMargin:12}),
+    lymphocyte:Object.freeze({scenario:true,targetCount:0,speed:120,digestionSpeed:120,engulf:false,chemotaxis:false,lymphocyte:true,cooldown:0,digestion:0,engulfMargin:0,differentiationSeconds:1.6,bindingSeconds:1.2,plasmaRadius:32,contactMargin:10}),
     preview:Object.freeze({scenario:false,targetCount:0,speed:125,digestionSpeed:125,engulf:false,chemotaxis:false,cooldown:0,digestion:0,engulfMargin:0})
   });
+  const LYMPH_ROLES=Object.freeze({
+    b:Object.freeze({id:'b',name:'B-клетка',description:'Специфическое связывание антигена; помощь T-клетки условно предоставлена; дифференцировка и секреция антител.'}),
+    cd8:Object.freeze({id:'cd8',name:'CD8⁺ T-клетка',description:'Активированная цитотоксическая T-клетка распознаёт соответствующий пептид в комплексе с MHC I.'}),
+    nk:Object.freeze({id:'nk',name:'NK-клетка',description:'Условный баланс сигналов: ослабление торможения через MHC I и наличие активирующего сигнала стресса.'})
+  });
+  function getLymphRole(id){
+    if(!Object.hasOwn(LYMPH_ROLES,id))throw Error('Unknown lymphocyte role: '+id);
+    return LYMPH_ROLES[id];
+  }
   function get(id){
     if(!Object.hasOwn(CLASSES,id))throw Error('Unknown cell class: '+id);
     return CLASSES[id];
@@ -41,7 +51,7 @@
     for(const g of Object.values(groups))Object.freeze(g);
     return Object.freeze({groups:Object.freeze(groups),count:data.samples.length,perClass:size});
   }
-  const api={CLASSES,BEHAVIORS,SIZE_SOURCE,FUNCTION_SOURCE,get,catalog};
+  const api={CLASSES,BEHAVIORS,LYMPH_ROLES,SIZE_SOURCE,FUNCTION_SOURCE,get,getLymphRole,catalog};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.CellTypes=api;
 })(typeof globalThis==='undefined'?this:globalThis);
