@@ -58,7 +58,10 @@ def verify_explanation(page, cell, wrong):
     if wrong:
         expect(page.locator("#atlasContrast")).to_be_visible()
         expect(page.locator("#atlasContrast dt")).to_have_count(4)
-        assert page.locator("#atlasContrast h3").inner_text() != "Вы выбрали: " + NAMES[cell]
+        assert (
+            page.locator("#atlasContrast h3").inner_text()
+            != "Вы выбрали: " + NAMES[cell]
+        )
     else:
         expect(page.locator("#atlasContrast")).to_be_hidden()
 
@@ -107,7 +110,10 @@ def verify_mode(page, mode, lookup, output):
     expect(page.locator("#atlasPrompt")).to_have_text("Результат: 9 / 10")
     expect(page.locator("#atlasExplanation")).to_be_hidden()
     assert all(v[0] == 2 for v in stats.values())
-    print(f"PROOF ATLAS03-{mode.upper()} 10/10 explanations; hidden before next answer", flush=True)
+    print(
+        f"PROOF ATLAS03-{mode.upper()} 10/10 explanations; hidden before next answer",
+        flush=True,
+    )
     print(
         f"PROOF ATLAS01-{mode.upper()} 10/10; 9 correct, 1 wrong; 5 balanced classes, no repeated targets",
         flush=True,
