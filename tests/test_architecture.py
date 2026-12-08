@@ -152,3 +152,8 @@ class ArchitectureTests(unittest.TestCase):
         metrics = {"tools/a.py": metric(imports=["tools.architecture.check"])}
         with self.assertRaisesRegex(ValueError, "unresolved or unregistered"):
             inspect_graph(registry, metrics)
+
+    def test_self_import_is_a_cycle(self):
+        registry = {"a.js": entry(deps=["a.js"])}
+        with self.assertRaisesRegex(ValueError, "dependency cycle"):
+            inspect_graph(registry, {"a.js": metric(imports=["./a.js"])})
