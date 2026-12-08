@@ -93,6 +93,87 @@ def verify_mode(page, mode, lookup, output):
     return stats
 
 
+def history_total(page, column):
+    return sum(int(text) for text in page.locator(f"#atlasHistory tr td:nth-child({column})").all_inner_texts())
+
+
+def verify_history(page, lookup, output):
+    page.reload()
+    expect(page.locator("#atlasMode")).to_be_enabled()
+    expect(page.locator("#atlasStorage")).to_have_attribute("data-state", "ready")
+    assert history_total(page, 2) == 10
+    assert history_total(page, 3) == 1
+    assert history_total(page, 4) == 1
+    missed_class = page.locator("#atlasHistory tr").filter(has=page.locator("td:nth-child(4)", has_text="1")).get_attribute("data-class")
+    page.locator("#atlasTraining").select_option("review")
+    expect(page.locator("#atlasProgress")).to_have_text("Вопрос 1 / 1")
+    correct, _, cell = question_answer(page, "photo", lookup)
+    assert cell == missed_class
+    correct.click()
+    expect(page.locator("#atlasStorage")).to_have_attribute("data-state", "saved")
+    assert history_total(page, 2) == 11
+    assert history_total(page, 3) == 1
+    assert history_total(page, 4) == 0
+    page.screenshot(path=str(output / "atlas02-review.png"), full_page=True)
+    page.locator("#atlasNext").click()
+    expect(page.locator("#atlasPrompt")).to_have_text("Результат: 1 / 1")
+    page.locator("#atlasRestart").click()
+    expect(page.locator("#atlasPrompt")).to_have_text("Нет ошибок для повторения")
+    page.locator("#atlasMode").select_option("sprite")
+    assert history_total(page, 2) == 10
+    assert history_total(page, 4) == 1
+    page.locator("#atlasMode").select_option("photo")
+    assert history_total(page, 2) == 11
+    assert history_total(page, 4) == 0
+    print("PROOF ATLAS02-HISTORY reload, mode isolation, correction and empty review PASS", flush=True)
+    return missed_class
+
+
+def verify_weak_training(page, lookup, weak, output):
+    page.locator("#atlasTraining").select_option("weak")
+    counts = {k: 0 for k in NAMES}
+    seen = set()
+    for i in range(10):
+        expect(page.locator("#atlasProgress")).to_have_text(f"Вопрос {i+1} / 10")
+        correct, identifier, cell = question_answer(page, "photo", lookup)
+        assert identifier not in seen
+        seen.add(identifier)
+        counts[cell] += 1
+        correct.click()
+        page.locator("#atlasNext").click()
+    expect(page.locator("#atlasPrompt")).to_have_text("Результат: 10 / 10")
+    assert counts[weak] == 4 and all(counts.values())
+    assert history_total(page, 2) == 21
+    page.screenshot(path=str(output / "atlas02-weak.png"), full_page=True)
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator("#atlasHistoryReset").click()
+    assert history_total(page, 2) == 0
+    page.reload()
+    expect(page.locator("#atlasMode")).to_be_enabled()
+    assert history_total(page, 2) == 0
+    page.locator("#atlasMode").select_option("reverse")
+    assert history_total(page, 2) == 0
+    print("PROOF ATLAS02-WEAK 10/10; 4 weak targets, all five classes; clear persists", flush=True)
+    return counts
+
+
+def verify_blocked_storage(browser, bundle, lookup, output):
+    page = browser.new_page(viewport={"width":320,"height":760})
+    page.add_init_script("""Object.defineProperty(window, 'localStorage', {
+      get(){throw new DOMException('Storage blocked','SecurityError')}
+    });""")
+    page.goto((bundle/"atlas.html").resolve().as_uri())
+    expect(page.locator("#atlasStorage")).to_have_attribute("data-state", "unavailable")
+    correct, _, _ = question_answer(page, "photo", lookup)
+    correct.click()
+    assert history_total(page, 2) == 1
+    expect(page.locator("#atlasStorage")).to_have_attribute("data-state", "unavailable")
+    page.wait_for_function("document.documentElement.scrollWidth<=window.innerWidth")
+    page.screenshot(path=str(output/"atlas02-blocked-mobile.png"),full_page=True)
+    page.close()
+    print("PROOF ATLAS02-FALLBACK blocked storage; in-memory learning and 320px layout PASS", flush=True)
+
+
 def run(bundle, output):
     output.mkdir(parents=True, exist_ok=True)
     rows = read_catalog(bundle)
@@ -128,6 +209,10 @@ def run(bundle, output):
             "PROOF ATLAS01-PHOTOS 100/100 hashes and actual Chromium decode; mobile 320px",
             flush=True,
         )
+        page.set_viewport_size({"width":1280,"height":900})
+        weak = verify_history(page, lookup, output)
+        report["weak_training"] = verify_weak_training(page, lookup, weak, output)
+        verify_blocked_storage(browser, bundle, lookup, output)
         browser.close()
     assert not errors, errors
     (output / "report.json").write_text(
