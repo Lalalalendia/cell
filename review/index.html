@@ -11,15 +11,14 @@
       <header>
         <h1>CELL / Проверка каталога</h1>
         <p>
-          Офлайн-интерфейс для человека, проверяющего разметку и сегментацию. Не для диагностики.
-          Автоматические метрики не являются экспертным заключением.
+          Проверка разметки и сегментации человеком. Не для диагностики. Автоматические метрики не
+          являются экспертным заключением.
         </p>
       </header>
-      <section aria-label="Прогресс">
+      <section class="queue" aria-label="Очередь проверки">
         <p id="reviewCounts" role="status">Загрузка каталога…</p>
-        <p id="reviewCatalog"></p>
         <p id="reviewStorage" role="status"></p>
-        <div class="controls">
+        <div class="controls queue-controls">
           <label
             >Класс
             <select id="reviewClass" disabled>
@@ -45,10 +44,6 @@
         <div class="actions">
           <button id="reviewPrev" disabled>Предыдущий</button>
           <button id="reviewNext" disabled>Следующий</button>
-          <button id="reviewExport" disabled>Экспорт CSV</button>
-          <label class="file-label"
-            >Импорт CSV <input id="reviewImport" type="file" accept=".csv,text/csv" disabled
-          /></label>
         </div>
       </section>
       <section>
@@ -116,13 +111,23 @@
         </form>
         <p id="reviewMessage" role="status"></p>
       </section>
-      <p>
-        История хранится локально, если браузер разрешает это для file://. Регулярно экспортируйте
-        полный CSV: он позволяет возобновить проверку в другом браузере. Импорт заменяет текущий
-        сохранённый набор после подтверждения. Экспорт содержит все строки, включая ожидающие.
-        Идентификаторы и хеши нельзя редактировать. Квалификация проверяющего программно не
-        подтверждается.
-      </p>
+      <section aria-label="Перенос заключений">
+        <h2>Резервная копия и перенос заключений</h2>
+        <div class="actions">
+          <button id="reviewExport" disabled>Экспорт CSV</button>
+          <label class="file-label"
+            >Импорт CSV <input id="reviewImport" type="file" accept=".csv,text/csv" disabled
+          /></label>
+        </div>
+        <p id="reviewCatalog"></p>
+        <p>
+          История хранится локально, если браузер разрешает это для file://. Регулярно экспортируйте
+          полный CSV: он позволяет возобновить проверку в другом браузере. Импорт заменяет текущий
+          сохранённый набор после подтверждения. Экспорт содержит все строки, включая ожидающие.
+          Идентификаторы и хеши нельзя редактировать. Квалификация проверяющего программно не
+          подтверждается.
+        </p>
+      </section>
       <p>
         <a href="REVIEW_README.txt">Инструкция</a> ·
         <a href="../ATTRIBUTION.txt">Источники и лицензии</a>
