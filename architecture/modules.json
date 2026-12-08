@@ -325,6 +325,34 @@
         "CellAtlasMorphology"
       ],
       "deps": []
+    },
+    "reference.html": {
+      "layer": "entry",
+      "exports": [],
+      "deps": [
+        "cell.css",
+        "atlas/reference.css",
+        "cell-loader.js",
+        "atlas/reference.js"
+      ]
+    },
+    "atlas/reference.css": {
+      "layer": "ui",
+      "exports": [],
+      "deps": []
+    },
+    "atlas/reference.js": {
+      "layer": "atlas",
+      "exports": [
+        "CellAtlasReference"
+      ],
+      "deps": [
+        "cell-loader.js",
+        "cell-types.js",
+        "cell-catalog-data.js",
+        "atlas/quiz.js",
+        "atlas/morphology.js"
+      ]
     }
   }
 }

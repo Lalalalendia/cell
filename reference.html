@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CELL — справочник клеток</title>
+    <link rel="stylesheet" href="cell.css" />
+    <link rel="stylesheet" href="atlas/reference.css" />
+  </head>
+  <body>
+    <main id="reference">
+      <header>
+        <h1>CELL / Справочник клеток</h1>
+        <nav aria-label="Разделы CELL">
+          <a href="index.html">Игровые сценарии</a>
+          <a href="atlas.html">Тренажёр</a>
+        </nav>
+      </header>
+      <p class="hint">
+        Пять классов лейкоцитов. Типичные признаки и функции помогают подготовиться к тренировке.
+        Разметка фотографий WBCAtt+ не прошла отдельную экспертную проверку. Не для диагностики.
+      </p>
+      <section class="stat reference-controls">
+        <label
+          >Класс
+          <select id="refClass" disabled></select>
+        </label>
+        <label
+          >Экземпляр
+          <select id="refSpecimen" disabled></select>
+        </label>
+        <div class="reference-paging">
+          <button id="refPrev" type="button" disabled>Предыдущий</button>
+          <button id="refNext" type="button" disabled>Следующий</button>
+        </div>
+      </section>
+      <section class="stat">
+        <h2 id="refName">Клетка</h2>
+        <p id="refStatus" role="status">Загрузка справочника…</p>
+        <div id="refImages" class="reference-images" hidden></div>
+        <p id="refMetadata" class="hint"></p>
+        <p class="hint">
+          Фотография и PNG относятся к одному экземпляру. Изображения вписаны в одинаковые рамки, а
+          не приведены к общему физическому масштабу. Доля ядра рассчитана по маске и не является
+          клиническим измерением.
+        </p>
+      </section>
+      <div class="reference-columns">
+        <section class="stat">
+          <h2>Морфология</h2>
+          <dl>
+            <dt>Типичный диаметр</dt>
+            <dd id="refSize"></dd>
+            <dt>Ядро</dt>
+            <dd id="refNucleus"></dd>
+            <dt>Цитоплазма и гранулы</dt>
+            <dd id="refCytoplasm"></dd>
+            <dt>На что смотреть</dt>
+            <dd id="refClue"></dd>
+            <dt>Важная оговорка</dt>
+            <dd id="refCaution"></dd>
+          </dl>
+          <p class="hint">Это признаки класса, а не заключение по выбранному изображению.</p>
+        </section>
+        <section class="stat">
+          <h2>Функции в организме</h2>
+          <p id="refFunction"></p>
+          <h2>Что моделирует игра</h2>
+          <ul id="refRoles"></ul>
+          <p id="refGameCaution" class="hint"></p>
+        </section>
+      </div>
+      <p class="hint">
+        Источники: <a href="https://doi.org/10.1111/ijlh.12327">ICSH, морфология клеток крови</a> ·
+        <a href="https://pathology.oit.duke.edu/hematopoietic/hematopoietic.html"
+          >Duke, нормальный мазок</a
+        >
+        · <a href="https://www.ncbi.nlm.nih.gov/books/NBK563148/">Функции лейкоцитов</a> ·
+        <a href="ATTRIBUTION.txt">Авторы и лицензии изображений</a>.
+      </p>
+    </main>
+    <script src="cell-loader.js"></script>
+    <script>
+      CellLoader.load("atlas/reference.js")
+        .then(() => CellAtlasReference.start())
+        .catch(() => {
+          document.getElementById("refStatus").textContent = "Не удалось загрузить справочник.";
+        });
+    </script>
+  </body>
+</html>
