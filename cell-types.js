@@ -5,7 +5,7 @@
   const FUNCTION_SOURCE='https://www.ncbi.nlm.nih.gov/books/NBK563148/';
   const definitions=[
     ['neutrophil','Нейтрофил',[10,14],12,'Фагоцитоз микроорганизмов; врождённый иммунный ответ.','neutrophil'],
-    ['eosinophil','Эозинофил',[12,17],14.5,'Участие в защите от паразитов и аллергическом воспалении.','preview'],
+    ['eosinophil','Эозинофил',[12,17],14.5,'Участие в защите от гельминтов и аллергическом воспалении. Гранулярные белки могут повреждать поверхность паразита.','eosinophil'],
     ['basophil','Базофил',[10,16],13,'Высвобождение медиаторов воспаления, участие в аллергических реакциях.','preview'],
     ['lymphocyte','Лимфоцит',[10,16],13,'Иммунный ответ; конкретная функция зависит от подтипа (B, T, NK).','preview'],
     ['monocyte','Моноцит',[15,22],18.5,'Фагоцитоз, дифференцировка в макрофаги и другие клетки миелоидного ряда.','preview']
@@ -16,6 +16,7 @@
   })])));
   const BEHAVIORS=Object.freeze({
     neutrophil:Object.freeze({scenario:true,targetCount:12,speed:125,digestionSpeed:82,engulf:true,chemotaxis:true,cooldown:.65,digestion:.8,engulfMargin:15}),
+    eosinophil:Object.freeze({scenario:true,targetCount:0,speed:115,digestionSpeed:115,engulf:false,chemotaxis:false,degranulate:true,cooldown:1.2,digestion:0,engulfMargin:0,contactMargin:10,burstDamage:25,bursts:4}),
     preview:Object.freeze({scenario:false,targetCount:0,speed:125,digestionSpeed:125,engulf:false,chemotaxis:false,cooldown:0,digestion:0,engulfMargin:0})
   });
   function get(id){
