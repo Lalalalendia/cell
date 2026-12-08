@@ -72,11 +72,11 @@ def exports_for(registry):
 
 def actual_edges(path, metric, registry, exports):
     actual = {exports[ref] for ref in metric["refs"] if ref in exports}
+    actual.discard(path)
     for spec in metric["imports"]:
         resolved = resolve_import(path, spec, registry)
         if resolved:
             actual.add(resolved)
-    actual.discard(path)
     if metric["dynamicImports"]:
         raise ValueError(f"{path}: dynamic nonliteral imports are forbidden")
     return actual
