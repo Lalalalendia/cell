@@ -53,7 +53,9 @@ class CacheTests(unittest.TestCase):
     def test_invalid_prepared_output_is_not_sealed(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            with patch("tools.ci_models.validate_prepared", side_effect=ValueError("snapshot")):
+            with patch(
+                "tools.ci_models.validate_prepared", side_effect=ValueError("snapshot")
+            ):
                 with self.assertRaisesRegex(ValueError, "snapshot"):
                     seal(root)
             self.assertFalse((root / "inventory.json").exists())
