@@ -7,14 +7,14 @@
 *{box-sizing:border-box}body{margin:0;background:#111b23;color:#edf3f4;font:16px system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:26px;margin:0}small,.hint{color:#afc4cd}#hud{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:15px 0}.stat{background:#1d2c36;border:1px solid #334752;border-radius:10px;padding:10px 14px}canvas{display:block;width:100%;height:auto;background:#26383c;border:1px solid #456063;border-radius:14px;touch-action:none}button{background:#25424a;border:1px solid #59737b;color:#fff;padding:12px 17px;border-radius:9px;font:inherit;cursor:pointer}button:focus-visible{outline:2px solid #9de7ba}button[aria-pressed=true]{background:#356e59}#controls{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0}#status{min-height:1.5em;color:#d0ebc8}p{line-height:1.5}.hint{font-size:14px}details{margin-top:16px}summary{cursor:pointer}progress{width:120px;max-width:100%;accent-color:#8ecf9e}#appearance input{max-width:100%;font:inherit}#appearance label{overflow-wrap:anywhere}#appearance button{margin:6px 0}#field:focus-visible{outline:2px solid #9de7ba;outline-offset:3px}.stat{max-width:100%;min-width:0}#spriteStatus{overflow-wrap:anywhere}[hidden]{display:none!important}#catalogPanel{margin-top:14px}#catalogPanel label{display:block;margin:6px 0}#catalogPanel select{background:#263b45;color:#edf3f4;font:inherit;max-width:100%;padding:7px;border:1px solid #59737b;border-radius:6px}#classFacts{margin:8px 0}#spriteStatus{display:block;margin:8px 0}a{color:#a7d8ed}@media(max-width:480px){main{padding:14px}#appearance label,#appearance input,#spriteStatus{display:block}#hud{gap:8px}#controls{gap:8px}}
 </style></head>
 <body><main>
-<header><h1>CELL / <span id="activeClass">Нейтрофил</span></h1><small>Прототип 0.3 · каталог клеток</small></header>
+<header><h1>CELL / <span id="activeClass">Нейтрофил</span></h1><small>Прототип 0.4 · функции клеток</small></header>
 <section id="catalogPanel" class="stat"><label>Тип клетки <select id="classSelect" disabled><option value="neutrophil">Нейтрофил</option></select></label><label>Экземпляр <select id="specimenSelect" disabled><option value="">Схема / свой PNG</option></select></label><p id="catalogStatus" class="hint">Каталог не подключён. Доступен исходный сценарий.</p><p id="classFacts"></p><p class="hint">Размеры — ориентиры для типа, не измерения конкретного фото. Игровая скорость условная. <a href="https://doi.org/10.1111/ijlh.12327">Морфология (ICSH)</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK563148/">Функции</a>.</p><p id="spriteStatus" role="status">Используется схема.</p></section>
-<div id="hud"><span class="stat">Поглощено: <strong id="score">0 / 12</strong></span><span class="stat">Время: <strong id="clock">0 с</strong></span><span class="stat">Готовность к фагоцитозу <progress id="cool" max="1" value="1"></progress></span></div>
+<div id="hud"><span class="stat"><span id="scoreLabel">Поглощено:</span> <strong id="score">0 / 12</strong></span><span class="stat">Время: <strong id="clock">0 с</strong></span><span class="stat"><span id="coolLabel">Готовность к фагоцитозу</span> <progress id="cool" max="1" value="1"></progress></span></div>
 <canvas id="field" tabindex="0" width="960" height="540" aria-label="Игровое поле: нейтрофил и бактерии"></canvas>
-<div id="controls"><button id="engulf">Фагоцитоз (пробел)</button><button id="auto" aria-pressed="false">Хемотаксис: выкл.</button><button id="reset">Начать заново</button></div>
+<div id="controls"><button id="engulf">Фагоцитоз (пробел)</button><button id="degranulate" hidden disabled>Дегрануляция (пробел)</button><button id="auto" aria-pressed="false">Хемотаксис: выкл.</button><button id="reset">Начать заново</button></div>
 <div id="appearance" class="stat"><label>Растровая модель (PNG с прозрачным фоном): <input id="spriteInput" type="file" accept="image/png"></label> <button id="clearSprite" type="button">Схематичная клетка</button><p class="hint">Можно открыть PNG из эксперимента MODEL-01. Файл остаётся на устройстве; он не загружается на сервер.</p></div><p id="status" role="status">Приблизьтесь к бактерии и нажмите «Фагоцитоз».</p>
-<p class="hint">WASD / стрелки — движение. Если выбрано поле ввода или кнопка, нажмите на игровое поле для управления с клавиатуры. На телефоне или ПК можно нажать на поле, чтобы задать направление. Хемотаксис — условное автоматическое движение к ближайшей бактерии. Цветные зоны показывают условный химический сигнал.</p>
-<details><summary>Что моделирует игра</summary><p>Нейтрофил способен мигрировать к очагу воспаления по химическим сигналам и поглощать микроорганизмы. Игровая модель упрощает эти процессы: скорость, дальность, время восстановления и размеры объектов не являются измеренными биологическими величинами. Реальное уничтожение бактерий включает дополнительные внутриклеточные процессы.</p><p>По умолчанию используется процедурный рисунок. Импортированный PNG может содержать реальную клетку с удалённым фоном. При движении применяется ограниченная растровая деформация, а не физическая симуляция клеточной мембраны.</p></details>
+<p class="hint" id="movementHelp">WASD / стрелки — движение. Если выбрано поле ввода или кнопка, нажмите на игровое поле для управления с клавиатуры. На телефоне или ПК можно нажать на поле, чтобы задать направление. Хемотаксис — условное автоматическое движение к ближайшей бактерии. Цветные зоны показывают условный химический сигнал.</p>
+<details><summary>Что моделирует игра</summary><p>Эозинофил: локальное высвобождение гранулярных белков при контакте с условно активирующей поверхностью гельминта. Четыре порции и шкала повреждения — правила игры, не дозировка, количество гранул или доказательство гибели гельминта. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6168350/">Научный обзор</a> · <a href="https://academic.oup.com/jleukbio/article/116/6/1301/7732373">Гранулярные белки</a>.</p><p>Нейтрофил способен мигрировать к очагу воспаления по химическим сигналам и поглощать микроорганизмы. Игровая модель упрощает эти процессы: скорость, дальность, время восстановления и размеры объектов не являются измеренными биологическими величинами. Реальное уничтожение бактерий включает дополнительные внутриклеточные процессы.</p><p>По умолчанию используется процедурный рисунок. Импортированный PNG может содержать реальную клетку с удалённым фоном. При движении применяется ограниченная растровая деформация, а не физическая симуляция клеточной мембраны.</p></details>
 </main>
 <script src="cell-raster.js"></script>
 <script src="cell-types.js"></script>
@@ -23,12 +23,28 @@
 function createSimulation(opts={}) {
   const width=960,height=540,random=opts.random||Math.random;
   const cell=CellTypes.get(opts.cellType||"neutrophil"),behavior=CellTypes.BEHAVIORS[cell.behavior];
-  const state={width,height,cellType:cell.id,behavior:cell.behavior,targetCount:behavior.targetCount,player:{x:120,y:270,r:cell.gameRadius,vx:0,vy:0,cooldown:0,digestion:0},target:null,auto:false,eaten:0,elapsed:0,done:false,bacteria:[]};
+  const state={width,height,cellType:cell.id,behavior:cell.behavior,targetCount:behavior.targetCount,player:{x:120,y:270,r:cell.gameRadius,vx:0,vy:0,cooldown:0,digestion:0},target:null,auto:false,eaten:0,elapsed:0,done:false,bacteria:[],parasite:behavior.degranulate?{points:[{x:640,y:220},{x:690,y:184},{x:750,y:225},{x:790,y:298},{x:850,y:275}],radius:24,health:100,bursts:behavior.bursts,flash:0,hit:null}:null};
   const focus={x:720,y:270};
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
   for(let i=0;i<behavior.targetCount;i++){
     const a=2*Math.PI*random(), r=25+140*random();
     state.bacteria.push({id:i,x:focus.x+Math.cos(a)*r,y:focus.y+Math.sin(a)*r,phase:random()*Math.PI*2});
+  }
+  function closestParasitePoint(x,y){
+    const worm=state.parasite;if(!worm)return null;
+    let best=null;
+    for(let i=1;i<worm.points.length;i++){
+      const a=worm.points[i-1],b=worm.points[i],dx=b.x-a.x,dy=b.y-a.y;
+      const t=clamp(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy),0,1);
+      const px=a.x+dx*t,py=a.y+dy*t,d=Math.hypot(x-px,y-py);
+      if(!best||d<best.distance)best={x:px,y:py,distance:d};
+    }
+    return best;
+  }
+  function inContact(){
+    if(!state.parasite)return false;
+    const p=state.player,c=closestParasitePoint(p.x,p.y);
+    return c.distance<=p.r+state.parasite.radius+behavior.contactMargin+1e-6;
   }
   function step(dt,input={}){
     if(!Number.isFinite(dt)||dt<=0||state.done)return;
@@ -45,6 +61,21 @@ function createSimulation(opts={}) {
     const ease=1-Math.exp(-dt*12);
     p.vx+=(dx*scale*speed-p.vx)*ease;p.vy+=(dy*scale*speed-p.vy)*ease;
     p.x=clamp(p.x+p.vx*dt,p.r,width-p.r);p.y=clamp(p.y+p.vy*dt,p.r,height-p.r);
+    if(state.parasite){
+      const worm=state.parasite,nearest=closestParasitePoint(p.x,p.y),minDist=p.r+worm.radius;
+      if(nearest.distance<minDist){
+        const nx=nearest.distance>1e-8?(p.x-nearest.x)/nearest.distance:-1,ny=nearest.distance>1e-8?(p.y-nearest.y)/nearest.distance:0;
+        p.x=clamp(nearest.x+nx*minDist,p.r,width-p.r);p.y=clamp(nearest.y+ny*minDist,p.r,height-p.r);
+        const inward=p.vx*nx+p.vy*ny;if(inward<0){p.vx-=nx*inward;p.vy-=ny*inward;}
+      }
+      worm.flash=Math.max(0,worm.flash-dt);
+      if(behavior.degranulate&&input.degranulate&&p.cooldown<=0&&worm.bursts>0&&inContact()){
+        const hit=closestParasitePoint(p.x,p.y),dx=p.x-hit.x,dy=p.y-hit.y,d=Math.hypot(dx,dy)||1;
+        worm.hit={x:hit.x+dx/d*worm.radius,y:hit.y+dy/d*worm.radius};
+        worm.health=Math.max(0,worm.health-behavior.burstDamage);worm.bursts--;worm.flash=.5;p.cooldown=behavior.cooldown;
+        state.done=worm.health===0;
+      }
+    }
     for(const b of state.bacteria){
       b.phase+=dt*.65;
       b.x=clamp(b.x+Math.cos(b.phase)*9*dt,35,width-35);
@@ -58,7 +89,7 @@ function createSimulation(opts={}) {
       }
     }
   }
-  return {state,focus,step};
+  return {state,focus,step,inContact};
 }
 </script>
 <script>
@@ -87,10 +118,10 @@ const dirs=new Set(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','
 function reset(type=sim.state.cellType){sim=createSimulation({cellType:type});keys.clear();held=false;pulse=false;auto.setAttribute('aria-pressed','false');auto.textContent='Хемотаксис: выкл.';refreshClassUI();}
 document.getElementById('reset').addEventListener('click',()=>reset());
 auto.addEventListener('click',()=>{if(!CellTypes.BEHAVIORS[sim.state.behavior].chemotaxis)return;sim.state.auto=!sim.state.auto;sim.state.target=null;auto.setAttribute('aria-pressed',String(sim.state.auto));auto.textContent='Хемотаксис: '+(sim.state.auto?'вкл.':'выкл.');});
-const engage=document.getElementById('engulf');engage.addEventListener('click',()=>{if(CellTypes.BEHAVIORS[sim.state.behavior].engulf)pulse=true;});engage.addEventListener('pointerdown',()=>{if(CellTypes.BEHAVIORS[sim.state.behavior].engulf){held=true;pulse=true;}});window.addEventListener('pointerup',()=>held=false);window.addEventListener('pointercancel',()=>held=false);
+const engage=document.getElementById('engulf'),degranulate=document.getElementById('degranulate');degranulate.addEventListener('click',()=>{if(CellTypes.BEHAVIORS[sim.state.behavior].degranulate)pulse=true;});degranulate.addEventListener('pointerdown',()=>{if(CellTypes.BEHAVIORS[sim.state.behavior].degranulate){held=true;pulse=true;}});engage.addEventListener('click',()=>{if(CellTypes.BEHAVIORS[sim.state.behavior].engulf)pulse=true;});engage.addEventListener('pointerdown',()=>{if(CellTypes.BEHAVIORS[sim.state.behavior].engulf){held=true;pulse=true;}});window.addEventListener('pointerup',()=>held=false);window.addEventListener('pointercancel',()=>held=false);
 function target(e){const r=canvas.getBoundingClientRect();sim.state.target={x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*540/r.height};}
 canvas.addEventListener('pointerdown',e=>{canvas.focus({preventScroll:true});target(e);canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(canvas.hasPointerCapture(e.pointerId))target(e);});
-window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(e.target instanceof HTMLElement&&(e.target.matches('input,textarea,select')||e.target.isContentEditable))return;if(k===' '&&e.target instanceof HTMLButtonElement)return;if(dirs.has(k)||k===' '){e.preventDefault();keys.add(k);if(dirs.has(k))sim.state.target=null;}});
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(e.target instanceof HTMLElement&&(e.target.matches('input,textarea,select')||e.target.isContentEditable))return;if(k===' '&&e.target instanceof HTMLButtonElement)return;if(dirs.has(k)||k===' '){e.preventDefault();keys.add(k);if(k===' '&&!e.repeat)pulse=true;if(dirs.has(k))sim.state.target=null;}});
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>{keys.clear();held=false;pulse=false;last=null;});document.addEventListener('visibilitychange',()=>{last=null;keys.clear();held=false;pulse=false;});
 const down=(...k)=>k.some(x=>keys.has(x));
 function refreshClassUI(){
@@ -98,9 +129,13 @@ function refreshClassUI(){
  document.getElementById('activeClass').textContent=cell.name;
  document.getElementById('classFacts').textContent=cell.diameterUm.join('–')+' мкм (типичный диапазон). '+cell.description;
  document.getElementById('hud').hidden=!b.scenario;auto.hidden=auto.disabled=!b.chemotaxis;engage.hidden=engage.disabled=!b.engulf;
- document.getElementById('appearance').hidden=!b.scenario;
- status.textContent=b.scenario?'Приблизьтесь к бактерии и нажмите «Фагоцитоз».':'Режим просмотра: перемещайте клетку. Её специальные способности ещё не реализованы.';
- canvas.setAttribute('aria-label',b.scenario?'Игровое поле: нейтрофил и бактерии':'Поле просмотра: '+cell.name);
+ degranulate.hidden=degranulate.disabled=!b.degranulate;
+ document.getElementById('appearance').hidden=cell.id!=='neutrophil';
+ document.getElementById('scoreLabel').textContent=b.degranulate?'Повреждение:':'Поглощено:';
+ document.getElementById('coolLabel').textContent=b.degranulate?'Готовность к дегрануляции':'Готовность к фагоцитозу';
+ status.textContent=b.degranulate?'Подойдите к поверхности гельминта и выпустите гранулярные белки.':b.engulf?'Приблизьтесь к бактерии и нажмите «Фагоцитоз».':'Режим просмотра: перемещайте клетку. Её специальные способности ещё не реализованы.';
+ canvas.setAttribute('aria-label',b.degranulate?'Игровое поле: эозинофил и гельминт':b.engulf?'Игровое поле: нейтрофил и бактерии':'Поле просмотра: '+cell.name);
+ document.getElementById('movementHelp').textContent='WASD / стрелки или нажатие на поле — движение. Для клавиатуры сначала выберите игровое поле.'+(b.degranulate?' Дегрануляция действует только вблизи поверхности. Четыре условные порции.':b.engulf?' Пробел — фагоцитоз. Хемотаксис — условное автоматическое движение к ближайшей бактерии.':'');
 }
 function showSpecimens(type,selected){
  specimenSelect.replaceChildren();if(type==='neutrophil')specimenSelect.add(new Option('Схема / свой PNG',''));
@@ -135,6 +170,20 @@ function draw(t){
  for(let i=0;i<35;i++){const x=(i*173+43)%960,y=(i*97+21)%540;ctx.beginPath();ctx.ellipse(x,y,15,12,i,0,Math.PI*2);ctx.fillStyle='#9d6268';ctx.fill();ctx.beginPath();ctx.ellipse(x,y,7,5,i,0,Math.PI*2);ctx.fillStyle='#b98080';ctx.fill();}
  for(const b of s.bacteria){const g=ctx.createRadialGradient(b.x,b.y,1,b.x,b.y,105);g.addColorStop(0,'rgba(155,205,105,.085)');g.addColorStop(1,'rgba(155,205,105,0)');ctx.fillStyle=g;ctx.fillRect(b.x-105,b.y-105,210,210);}
  for(const b of s.bacteria){ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.phase);ctx.beginPath();ctx.roundRect(-10,-4.5,20,9,4.5);ctx.fillStyle='#9ed47c';ctx.fill();ctx.strokeStyle='#4b7847';ctx.lineWidth=1.5;ctx.stroke();ctx.beginPath();ctx.moveTo(10,0);ctx.quadraticCurveTo(16,-9,21,0);ctx.strokeStyle='#9ed47c';ctx.stroke();ctx.restore();}
+ if(s.parasite){
+ const w=s.parasite;
+ ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.beginPath();w.points.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));
+ ctx.strokeStyle='#694b37';ctx.lineWidth=w.radius*2+5;ctx.stroke();
+ ctx.strokeStyle=w.flash>0?'#ec9d77':'#cead79';ctx.lineWidth=w.radius*2;ctx.stroke();
+ ctx.strokeStyle='#e7c994';ctx.lineWidth=4;ctx.stroke();
+ for(const v of w.points){ctx.fillStyle='#755837';ctx.beginPath();ctx.arc(v.x,v.y,4,0,Math.PI*2);ctx.fill();}
+ ctx.fillStyle='#e9e5d7';ctx.font='16px system-ui';ctx.textAlign='center';ctx.fillText('Условная модель гельминта',745,136);
+ ctx.fillStyle='#19282d';ctx.fillRect(655,145,180,12);ctx.fillStyle='#bd9865';ctx.fillRect(655,145,180*w.health/100,12);
+ ctx.font='13px system-ui';ctx.fillStyle='#edf3f4';ctx.fillText('Целостность '+w.health+'%',745,175);
+ if(w.hit&&w.flash>0){for(let i=0;i<16;i++){const f=(i+1)/17,j=Math.sin(i*2.7)*7;ctx.beginPath();ctx.arc(p.x+(w.hit.x-p.x)*f+j,p.y+(w.hit.y-p.y)*f-j,2.4,0,Math.PI*2);ctx.fillStyle='#ffc49c';ctx.fill();}}
+ ctx.restore();
+ }
  if(s.target&&!s.auto){ctx.beginPath();ctx.arc(s.target.x,s.target.y,6,0,Math.PI*2);ctx.strokeStyle='#e2edda88';ctx.stroke();}
  ctx.save();ctx.translate(p.x,p.y);
  if(sprite){CellRaster.draw(ctx,sprite,p,t);}else{
@@ -146,15 +195,16 @@ function draw(t){
  for(const [x,y,rx,ry,a] of [[-10,-9,8,10,-.3],[9,-4,8,10,.4],[0,12,8,8,0]]){ctx.beginPath();ctx.ellipse(x,y,rx,ry,a,0,Math.PI*2);ctx.fillStyle='#754785';ctx.fill();}
  ctx.restore();
  }
- if(CellTypes.BEHAVIORS[s.behavior].engulf){ctx.beginPath();ctx.arc(0,0,p.r+15,0,Math.PI*2);ctx.setLineDash([4,5]);ctx.strokeStyle=p.cooldown?'#e4be8b88':'#b9efbd88';ctx.lineWidth=1.4;ctx.stroke();ctx.setLineDash([]);}ctx.restore();
- if(s.done){ctx.fillStyle='#101d24cc';ctx.fillRect(0,0,960,540);ctx.fillStyle='#e9f5dd';ctx.textAlign='center';ctx.font='bold 34px system-ui';ctx.fillText('Очаг очищен',480,260);ctx.font='18px system-ui';ctx.fillText('Учебный сценарий завершён',480,300);}
+ const profile=CellTypes.BEHAVIORS[s.behavior];if(profile.engulf||profile.degranulate){ctx.beginPath();ctx.arc(0,0,p.r+(profile.engulf?15:profile.contactMargin),0,Math.PI*2);ctx.setLineDash([4,5]);ctx.strokeStyle=p.cooldown?'#e4be8b88':profile.degranulate?(sim.inContact()?'#ffe5a9':'#b9efbd55'):'#b9efbd88';ctx.lineWidth=1.4;ctx.stroke();ctx.setLineDash([]);}ctx.restore();
+ if(s.done){ctx.fillStyle='#101d24cc';ctx.fillRect(0,0,960,540);ctx.fillStyle='#e9f5dd';ctx.textAlign='center';ctx.font='bold 34px system-ui';ctx.fillText(s.parasite?'Цель сценария достигнута':'Очаг очищен',480,260);ctx.font='18px system-ui';ctx.fillText('Учебный сценарий завершён',480,300);}
 }
 function frame(now){
  const dt=last===null?0:Math.min((now-last)/1000,.05);last=now;
  const x=Number(down('arrowright','d','в'))-Number(down('arrowleft','a','ф')),y=Number(down('arrowdown','s','ы'))-Number(down('arrowup','w','ц'));
- const prior=sim.state.eaten;sim.step(dt,{x,y,engulf:held||pulse||keys.has(' ')});if(dt>0)pulse=false;
- const s=sim.state;const b=CellTypes.BEHAVIORS[s.behavior];score.textContent=s.eaten+' / '+s.targetCount;clock.textContent=Math.floor(s.elapsed)+' с';cool.value=b.cooldown?1-s.player.cooldown/b.cooldown:1;
- if(s.done)status.textContent='Все 12 бактерий поглощены. Сценарий завершён.';
+ const prior=sim.state.eaten,priorHealth=sim.state.parasite?.health,action=held||pulse||keys.has(' '),profile=CellTypes.BEHAVIORS[sim.state.behavior];sim.step(dt,{x,y,engulf:profile.engulf&&action,degranulate:profile.degranulate&&action});if(dt>0)pulse=false;
+ const s=sim.state;const b=CellTypes.BEHAVIORS[s.behavior];score.textContent=s.parasite?(100-s.parasite.health)+' / 100 · порций: '+s.parasite.bursts:s.eaten+' / '+s.targetCount;clock.textContent=Math.floor(s.elapsed)+' с';cool.value=b.cooldown?1-s.player.cooldown/b.cooldown:1;
+ if(s.done)status.textContent=s.parasite?'Условная цель по повреждению достигнута. Это не доказательство гибели паразита.':'Все 12 бактерий поглощены. Сценарий завершён.';
+ else if(s.parasite){const message=s.parasite.health!==priorHealth||s.parasite.flash>0?'Гранулярные белки высвобождены.':s.player.cooldown>0?'Восстановление способности.':sim.inContact()?'Поверхность в зоне действия. Нажмите «Дегрануляция».':'Приблизьтесь к поверхности гельминта.';if(status.textContent!==message)status.textContent=message;}
  else if(s.eaten!==prior)status.textContent='Бактерия поглощена. Идёт условное переваривание.';
  draw(now/1000);requestAnimationFrame(frame);
 }
