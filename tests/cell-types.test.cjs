@@ -7,3 +7,5 @@ test('catalog groups and class facts are immutable',()=>{const c=t.catalog({sche
 test('catalog rejects duplicate, unknown and unbalanced records',()=>{for(const change of [s=>s[1].id=s[0].id,s=>s[1].sha256=s[0].sha256,s=>s[1].cellType='unknown',s=>s.pop(),s=>s[0].dataUrl='https://example.com/image.png',s=>s[0].width=0]){const rows=samples();change(rows);assert.throws(()=>t.catalog({schema:1,samples:rows}))}});
 
 test('eosinophil action is separate and finite',()=>{const b=t.BEHAVIORS[t.get('eosinophil').behavior];assert.equal(b.degranulate,true);assert.equal(b.engulf,false);assert.equal(b.chemotaxis,false);assert.equal(b.burstDamage*b.bursts,100);assert.notEqual(b,t.BEHAVIORS.neutrophil)});
+
+test('basophil has a separate histamine observation profile',()=>{const b=t.BEHAVIORS[t.get('basophil').behavior];assert.equal(b.histamine,true);assert.equal(b.engulf,false);assert.equal(b.chemotaxis,false);assert.ok(!b.degranulate);assert.ok(b.observationSeconds>0);assert.notEqual(b,t.BEHAVIORS.eosinophil)});
