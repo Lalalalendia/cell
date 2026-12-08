@@ -1,0 +1,105 @@
+#reference {
+  max-width: 1000px;
+}
+#reference nav {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#reference section {
+  margin-bottom: 12px;
+}
+#reference h2 {
+  font-size: 19px;
+  margin: 8px 0 12px;
+}
+.reference-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+}
+.reference-controls label {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.reference-controls select {
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  background: #213743;
+  color: var(--ink);
+  border: 1px solid #58737f;
+  border-radius: 6px;
+  font: inherit;
+  padding: 6px 8px;
+}
+.reference-paging {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.reference-images,
+.reference-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.reference-images[hidden] {
+  display: none;
+}
+.reference-images figure {
+  margin: 0;
+  min-width: 0;
+  text-align: center;
+}
+.reference-images img {
+  display: block;
+  width: 100%;
+  height: 250px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #314348;
+}
+.reference-images figcaption {
+  margin: 6px 0;
+  color: var(--muted);
+}
+#reference dt {
+  font-weight: 600;
+  color: #b7d5e0;
+  margin-top: 10px;
+}
+#reference dd {
+  margin: 4px 0 0;
+}
+#reference ul {
+  padding-left: 20px;
+}
+#reference li {
+  margin: 8px 0;
+}
+#refMetadata {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .reference-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .reference-images {
+    gap: 8px;
+  }
+  .reference-images img {
+    height: 135px;
+  }
+  .reference-paging {
+    width: 100%;
+  }
+  .reference-paging button {
+    flex: 1;
+    padding: 8px;
+  }
+}
