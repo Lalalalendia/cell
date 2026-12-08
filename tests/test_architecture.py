@@ -81,7 +81,9 @@ class ArchitectureTests(unittest.TestCase):
             "b.js": entry("scenario", feature="b"),
         }
         with self.assertRaisesRegex(ValueError, "forbidden dependency"):
-            inspect_graph(registry, {"a.js": metric(imports=["./b.js"]), "b.js": metric()})
+            inspect_graph(
+                registry, {"a.js": metric(imports=["./b.js"]), "b.js": metric()}
+            )
 
     def test_cycles_and_fanout(self):
         self.assertEqual(find_cycle({"a": {"b"}, "b": {"a"}}), ["a", "b", "a"])
