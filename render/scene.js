@@ -37,7 +37,10 @@ const CellScene = {
         b = points[i],
         dx = b.x - a.x,
         dy = b.y - a.y;
-      const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+      const t = Math.max(
+        0,
+        Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)),
+      );
       projections.push({ x: a.x + dx * t, y: a.y + dy * t });
     }
     return this.nearest(p, projections);
@@ -46,7 +49,8 @@ const CellScene = {
     const m = s.migration;
     if (m.stage === "blood")
       return { target: { x: m.gateX, y: m.wall - s.player.r }, label: "участок эндотелия" };
-    if (m.stage === "tissue") return { target: m.signal, label: "тканевый сигнал", radius: m.signal.r };
+    if (m.stage === "tissue")
+      return { target: m.signal, label: "тканевый сигнал", radius: m.signal.r };
     if (m.stage === "macrophage")
       return { target: this.nearest(s.player, m.debris), label: "клеточные остатки", radius: 12 };
     return null;
@@ -71,7 +75,11 @@ const CellScene = {
     if (s.inflammation)
       return s.inflammation.released
         ? null
-        : { target: s.inflammation.allergen, label: "аллерген", radius: s.inflammation.allergen.radius };
+        : {
+            target: s.inflammation.allergen,
+            label: "аллерген",
+            radius: s.inflammation.allergen.radius,
+          };
     if (s.parasite)
       return {
         target: this.nearestPathPoint(s.player, s.parasite.points),
@@ -107,11 +115,10 @@ const CellScene = {
     ctx.fill();
     ctx.restore();
   },
-  draw(app, t, profile) {
-    const { canvas, ctx, sim, sprite, cameraMode, viewInfo, narrowView, backdrops } = app,
-      s = sim.state,
-      p = s.player;
-    const v = (app.viewCamera = CellCamera.view(cameraMode.value, narrowView.matches, p));
+  prepareView(app) {
+    const { canvas, sim, cameraMode, viewInfo, narrowView } = app,
+      s = sim.state;
+    const v = (app.viewCamera = CellCamera.view(cameraMode.value, narrowView.matches, s.player));
     if (canvas.width !== v.width || canvas.height !== v.height) {
       canvas.width = v.width;
       canvas.height = v.height;
@@ -125,6 +132,13 @@ const CellScene = {
     const guideLabel = guide?.label || "";
     if (viewInfo.dataset.guide !== guideLabel) viewInfo.dataset.guide = guideLabel;
     if (viewInfo.textContent !== info) viewInfo.textContent = info;
+    return { v, guide };
+  },
+  draw(app, t, profile) {
+    const { canvas, ctx, sim, sprite, backdrops } = app,
+      s = sim.state,
+      p = s.player;
+    const { v, guide } = this.prepareView(app);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
