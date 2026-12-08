@@ -41,6 +41,29 @@
       ((y - r.top) * c.height) / r.height,
     );
   }
+  // Geometry only: no mutation of the camera, player or target.
+  function edgeMarker(c, player, target, radius = 0) {
+    if (!c.close || !target) return null;
+    const goal = worldToScreen(c, target.x, target.y);
+    const r = Math.max(0, radius) * c.scale;
+    if (
+      goal.x + r >= 0 &&
+      goal.x - r <= c.width &&
+      goal.y + r >= 0 &&
+      goal.y - r <= c.height
+    )
+      return null;
+    const from = worldToScreen(c, player.x, player.y);
+    const dx = goal.x - from.x,
+      dy = goal.y - from.y;
+    const pad = 32;
+    const x = clamp(from.x, pad, c.width - pad),
+      y = clamp(from.y, pad, c.height - pad);
+    const tx = dx > 0 ? (c.width - pad - x) / dx : dx < 0 ? (pad - x) / dx : Infinity;
+    const ty = dy > 0 ? (c.height - pad - y) / dy : dy < 0 ? (pad - y) / dy : Infinity;
+    const t = Math.min(tx, ty);
+    return { x: x + dx * t, y: y + dy * t, angle: Math.atan2(dy, dx) };
+  }
   function backdrop(seed, count, bounds) {
     let n = seed >>> 0;
     const rnd = () => (n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -56,7 +79,7 @@
       };
     });
   }
-  const api = { WORLD, MODES, view, worldToScreen, screenToWorld, pointer, backdrop };
+  const api = { WORLD, MODES, view, worldToScreen, screenToWorld, pointer, edgeMarker, backdrop };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CellCamera = api;
 })(typeof globalThis === "undefined" ? this : globalThis);
