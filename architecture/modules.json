@@ -56,7 +56,8 @@
       "deps": [
         "tools/build_models.py",
         "tools/build_catalog.py",
-        "tools/catalog_profile.py"
+        "tools/catalog_profile.py",
+        "tools/review_import.py"
       ]
     },
     "cell-loader.js": {
@@ -366,6 +367,14 @@
       "exports": [],
       "deps": [
         "tools/build_models.py",
+        "tools/catalog_profile.py"
+      ]
+    },
+    "tools/review_import.py": {
+      "layer": "tool",
+      "exports": [],
+      "deps": [
+        "tools/review_catalog.py",
         "tools/catalog_profile.py"
       ]
     }

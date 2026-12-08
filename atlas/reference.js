@@ -34,6 +34,7 @@ const CellAtlasReference = {
       "refNext",
       "refName",
       "refStatus",
+      "refReviewStatus",
       "refImages",
       "refMetadata",
       "refSize",
@@ -56,6 +57,8 @@ const CellAtlasReference = {
       if (new Set(rows.map((row) => row.photoSha256)).size !== rows.length)
         throw Error("Duplicate photos");
       app.catalog = catalog;
+      app.refReviewStatus.textContent = CellTypes.reviewText(catalog.expertReview);
+      app.refReviewStatus.dataset.mode = catalog.expertReview;
     } catch {
       // The textual reference stays usable in a source checkout.
     }

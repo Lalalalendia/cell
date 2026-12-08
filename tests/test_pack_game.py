@@ -10,35 +10,36 @@ from tools.pack_game import package, load_policy, ROOT
 
 
 class PackTests(unittest.TestCase):
-    def fixture(self, root):
+    def fixture(self, root, per_class=1):
         source = root / "source"
         source.mkdir()
         samples = []
         for i, k in enumerate(CLASSES):
-            id = k + "_1"
-            paths = {
-                key: source / (id + "_" + key + ".png")
-                for key in ("photo", "mask", "sprite")
-            }
-            for path in paths.values():
-                im = Image.new("RGBA", (12, 12), (30 + i * 20, 60, 90, 255))
-                im.putpixel((0, 0), (0, 0, 0, 0))
-                im.save(path)
-            samples.append(
-                {
-                    "id": id,
-                    "cell_type": k,
-                    "annotation": {"label": k},
-                    "qa": {"status": "technical_pass", "pixel_mismatches": 0},
-                    "sprite_size_px": [12, 12],
-                    "nucleus_area_fraction": 0.4,
-                    **{key: path.name for key, path in paths.items()},
-                    **{
-                        key + "_sha256": file_sha256(path)
-                        for key, path in paths.items()
-                    },
+            for j in range(per_class):
+                id = k + "_" + str(j + 1)
+                paths = {
+                    key: source / (id + "_" + key + ".png")
+                    for key in ("photo", "mask", "sprite")
                 }
-            )
+                for path in paths.values():
+                    im = Image.new("RGBA", (12, 12), (30 + i * 20, 60 + j * 20, 90, 255))
+                    im.putpixel((0, 0), (0, 0, 0, 0))
+                    im.save(path)
+                samples.append(
+                    {
+                        "id": id,
+                        "cell_type": k,
+                        "annotation": {"label": k},
+                        "qa": {"status": "technical_pass", "pixel_mismatches": 0},
+                        "sprite_size_px": [12, 12],
+                        "nucleus_area_fraction": 0.4,
+                        **{key: path.name for key, path in paths.items()},
+                        **{
+                            key + "_sha256": file_sha256(path)
+                            for key, path in paths.items()
+                        },
+                    }
+                )
         (source / "catalog.json").write_text(
             json.dumps(
                 {
