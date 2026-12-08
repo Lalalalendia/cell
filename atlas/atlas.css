@@ -2,7 +2,7 @@
   max-width: 860px;
 }
 #atlas h2 {
-  font-size: 19px;
+  font-size: var(--heading-size);
   margin: 6px 0 12px;
 }
 #atlas section {
@@ -22,11 +22,11 @@
 }
 #atlasMode,
 #atlasTraining {
-  background: #213743;
+  background: var(--control);
   color: var(--ink);
-  border: 1px solid #58737f;
+  border: 1px solid var(--control-edge);
   border-radius: 6px;
-  min-height: 44px;
+  min-height: var(--target-size);
   font: inherit;
   width: 100%;
   padding: 6px 8px;
@@ -87,6 +87,11 @@
 #atlasNext {
   min-width: 180px;
 }
+#atlasNext:not(:disabled) {
+  background: var(--primary);
+  border-color: var(--primary-edge);
+  font-weight: 600;
+}
 #atlas table {
   width: 100%;
   border-collapse: collapse;
@@ -115,8 +120,14 @@
   #atlas table {
     font-size: 12px;
   }
+  .atlas-settings {
+    gap: 6px;
+  }
   .atlas-settings label {
     flex-basis: 100%;
+  }
+  #atlasNext {
+    width: 100%;
   }
   .atlas-settings button {
     flex-basis: 100%;
@@ -140,7 +151,7 @@
 .atlas-explanation-grid > div {
   padding: 12px;
   min-width: 0;
-  background: #213743;
+  background: var(--control);
   border-radius: 8px;
 }
 #atlasExplanation h3 {
