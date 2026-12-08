@@ -46,7 +46,9 @@ def verify_legacy(legacy, base):
             raise ValueError("legacy bootstrap must use the recorded base revision")
         for path, sha in legacy["files"].items():
             if git("rev-parse", f"{base}:{path}") != sha:
-                raise ValueError(f"legacy entry is not an unchanged bootstrap blob: {path}")
+                raise ValueError(
+                    f"legacy entry is not an unchanged bootstrap blob: {path}"
+                )
         return
     if legacy["bootstrapBase"] != previous["bootstrapBase"]:
         raise ValueError("legacy bootstrap revision is immutable")
@@ -71,7 +73,13 @@ def source_findings(path, metric, policy):
     for fn in metric["functions"]:
         label = f"function at formatted line {fn['line']}"
         limit(fn["lines"], policy["functionLines"], label + " LOC", warnings, errors)
-        limit(fn["complexity"], policy["complexity"], label + " complexity", warnings, errors)
+        limit(
+            fn["complexity"],
+            policy["complexity"],
+            label + " complexity",
+            warnings,
+            errors,
+        )
     return warnings, errors
 
 
@@ -86,10 +94,18 @@ def inventory(policy):
             continue
         suffix = p.suffix.lower()
         limit(p.stat().st_size, policy["gitBytes"], path + " bytes", warnings, errors)
-        if suffix in ARCHIVE or path.startswith(("datasets/", "data/raw/", "assets/raw/")):
+        if suffix in ARCHIVE or path.startswith(
+            ("datasets/", "data/raw/", "assets/raw/")
+        ):
             errors.append(f"dataset/archive forbidden in Git: {path}")
         if suffix in TEXTURE:
-            limit(p.stat().st_size, policy["textureBytes"], path + " texture bytes", warnings, errors)
+            limit(
+                p.stat().st_size,
+                policy["textureBytes"],
+                path + " texture bytes",
+                warnings,
+                errors,
+            )
     return paths, warnings, errors
 
 
@@ -101,7 +117,9 @@ def apply_source_rules(metrics, policy, legacy, proposals):
         frozen = legacy["files"].get(path)
         if frozen and git("hash-object", path) != frozen:
             if e:
-                errors.append(f"{path}: legacy file changed; remove its violations and exception")
+                errors.append(
+                    f"{path}: legacy file changed; remove its violations and exception"
+                )
             else:
                 errors.append(f"{path}: remove obsolete legacy exception")
         elif frozen and e:
@@ -111,7 +129,10 @@ def apply_source_rules(metrics, policy, legacy, proposals):
             unused.append(path)
         errors.extend(f"{path}: {msg}" for msg in e)
         if proposals and e and not frozen and not metric["formatted"]:
-            print("FORMAT_PROPOSAL " + json.dumps({"path": path, "content": metric["normalized"]}))
+            print(
+                "FORMAT_PROPOSAL "
+                + json.dumps({"path": path, "content": metric["normalized"]})
+            )
     for path in set(legacy["files"]) - set(metrics):
         errors.append(f"remove stale legacy exception for missing source: {path}")
     return warnings, errors, debt, unused
@@ -122,7 +143,9 @@ def graph_findings(graph, policy):
     for path, metric in graph.items():
         limit(metric["fanOut"], policy["fanOut"], path + " fan-out", warnings, errors)
         if metric["fanIn"] > policy["fanInWarning"]:
-            warnings.append(f"{path}: fan-in {metric['fanIn']} > {policy['fanInWarning']}")
+            warnings.append(
+                f"{path}: fan-in {metric['fanIn']} > {policy['fanInWarning']}"
+            )
     return warnings, errors
 
 
