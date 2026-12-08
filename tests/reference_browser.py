@@ -14,7 +14,9 @@ def verify_pair(page, row):
     expect(images).to_have_count(2)
     assert images.nth(0).get_attribute("src") == row["photoPath"]
     assert images.nth(1).get_attribute("src") == row["spritePath"]
-    assert images.evaluate_all("(imgs)=>imgs.map(i=>[i.naturalWidth,i.naturalHeight])") == [
+    assert images.evaluate_all(
+        "(imgs)=>imgs.map(i=>[i.naturalWidth,i.naturalHeight])"
+    ) == [
         [row["photoWidth"], row["photoHeight"]],
         [row["width"], row["height"]],
     ]
@@ -26,8 +28,18 @@ def verify_classes(page, rows, output):
     for cell, name in NAMES.items():
         page.locator("#refClass").select_option(cell)
         expect(page.locator("#refName")).to_have_text(name)
-        expect(page.locator("#refRoles li")).to_have_count(3 if cell == "lymphocyte" else 1)
-        for field in ("refSize", "refNucleus", "refCytoplasm", "refClue", "refCaution", "refFunction", "refGameCaution"):
+        expect(page.locator("#refRoles li")).to_have_count(
+            3 if cell == "lymphocyte" else 1
+        )
+        for field in (
+            "refSize",
+            "refNucleus",
+            "refCytoplasm",
+            "refClue",
+            "refCaution",
+            "refFunction",
+            "refGameCaution",
+        ):
             expect(page.locator("#" + field)).not_to_be_empty()
         group = [r for r in rows if r["cellType"] == cell]
         expect(page.locator("#refSpecimen option")).to_have_count(20)
@@ -79,8 +91,15 @@ def run(bundle, output):
         browser = pw.chromium.launch(headless=True)
         page = browser.new_page(viewport={"width": 1280, "height": 900})
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
-        page.on("request", lambda r: external.append(r.url) if r.url.startswith(("http:", "https:")) else None)
+        page.on(
+            "console", lambda m: errors.append(m.text) if m.type == "error" else None
+        )
+        page.on(
+            "request",
+            lambda r: external.append(r.url)
+            if r.url.startswith(("http:", "https:"))
+            else None,
+        )
         page.goto((bundle / "atlas.html").resolve().as_uri())
         page.locator('a[href="reference.html"]').click()
         expect(page.locator("#refStatus")).to_have_attribute("data-state", "ready")
@@ -94,7 +113,21 @@ def run(bundle, output):
         browser.close()
     assert not errors, errors
     assert not external, external
-    (output / "report.json").write_text(json.dumps({"pairs": 100, "classes": 5, "roles": 7, "mobile": 320, "no_catalog": True, "browser_errors": errors, "external_requests": external}, indent=2), encoding="utf-8")
+    (output / "report.json").write_text(
+        json.dumps(
+            {
+                "pairs": 100,
+                "classes": 5,
+                "roles": 7,
+                "mobile": 320,
+                "no_catalog": True,
+                "browser_errors": errors,
+                "external_requests": external,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
 
 
 if __name__ == "__main__":
