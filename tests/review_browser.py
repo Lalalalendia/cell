@@ -1,4 +1,5 @@
 """Browser acceptance uses only synthetic fixtures, never artificial approvals of real cells."""
+
 from pathlib import Path
 import tempfile
 from playwright.sync_api import sync_playwright, expect
@@ -14,8 +15,12 @@ def verify_reviewed_atlas(page, bundle, root):
     assert len(rows) == 10 and all(s["id"].endswith(("_1", "_2")) for s in rows)
     lookup = {s[key]: s for s in rows for key in ("photoPath", "spritePath")}
     page.goto((bundle / "atlas.html").as_uri())
-    expect(page.locator("#atlasReviewStatus")).to_have_attribute("data-mode", "imported")
-    expect(page.locator("#atlasReviewStatus")).to_contain_text("импортированным заключениям")
+    expect(page.locator("#atlasReviewStatus")).to_have_attribute(
+        "data-mode", "imported"
+    )
+    expect(page.locator("#atlasReviewStatus")).to_contain_text(
+        "импортированным заключениям"
+    )
     for mode in ("photo", "sprite", "reverse"):
         verify_mode(page, mode, lookup, root)
     keys = page.evaluate("Object.keys(localStorage)")
@@ -27,7 +32,9 @@ def verify_reviewed_atlas(page, bundle, root):
     expect(page.locator("#refSpecimen option")).to_have_count(2)
     page.goto((bundle / "index.html").as_uri())
     expect(page.locator("#catalogStatus")).to_contain_text("10 моделей")
-    expect(page.locator("#catalogStatus")).to_contain_text("импортированным заключениям")
+    expect(page.locator("#catalogStatus")).to_contain_text(
+        "импортированным заключениям"
+    )
 
 
 def run():
@@ -42,11 +49,17 @@ def run():
             browser = pw.chromium.launch(headless=True)
             page = browser.new_page(viewport={"width": 1280, "height": 900})
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+            page.on(
+                "console",
+                lambda m: errors.append(m.text) if m.type == "error" else None,
+            )
             verify_reviewed_atlas(page, bundle, root)
             browser.close()
         assert not errors, errors
-    print("PROOF MODEL04-FIXTURE 30/30 synthetic questions; 10 selected; excluded assets absent; isolated history; not expert review", flush=True)
+    print(
+        "PROOF MODEL04-FIXTURE 30/30 synthetic questions; 10 selected; excluded assets absent; isolated history; not expert review",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

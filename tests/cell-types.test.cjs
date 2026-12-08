@@ -102,7 +102,9 @@ test("review metadata never defaults to imported or shares experimental history"
     historyCatalogSha256: "c".repeat(64),
   };
   assert.equal(t.catalog(imported).expertReview, "imported");
-  assert.throws(() => t.catalog({ ...imported, historyCatalogSha256: imported.sourceCatalogSha256 }));
+  assert.throws(() =>
+    t.catalog({ ...imported, historyCatalogSha256: imported.sourceCatalogSha256 }),
+  );
   assert.throws(() => t.catalog({ ...imported, reviewSha256: "invalid" }));
   assert.throws(() => t.catalog({ ...imported, compatibleHistoryCatalog: "d".repeat(64) }));
 });

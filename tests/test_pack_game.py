@@ -22,7 +22,9 @@ class PackTests(unittest.TestCase):
                     for key in ("photo", "mask", "sprite")
                 }
                 for path in paths.values():
-                    im = Image.new("RGBA", (12, 12), (30 + i * 20, 60 + j * 20, 90, 255))
+                    im = Image.new(
+                        "RGBA", (12, 12), (30 + i * 20, 60 + j * 20, 90, 255)
+                    )
                     im.putpixel((0, 0), (0, 0, 0, 0))
                     im.save(path)
                 samples.append(

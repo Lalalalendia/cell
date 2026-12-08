@@ -197,8 +197,11 @@ def write_bundle(source, output, root, data, records, receipt=None):
     shutil.copyfile(source / "catalog.json", output / "SOURCE_CATALOG.json")
     (output / "README.txt").write_text(
         "CELL: extract all files to one directory and open index.html in Chromium or another modern browser. No server, internet or installation required. Keep assets/models with the game. Images are loaded from local PNG files only as selected. Five classes and seven educational roles. Generic lymphocyte photographs are not subtype-identified. Camera Auto follows the cell on narrow screens; select overview to navigate the whole field. SOURCE_CATALOG.json refers to the full model catalog artifact; the atlas uses the original source photos, and masks remain in the full model artifact. Open atlas.html for identification exercises and reference.html for the class reference. See ATTRIBUTION.txt.\n"
-        + ("Experimental catalog: morphology review pending.\n" if receipt is None else
-           "Review-filtered bundle: imported human declarations, not independently authenticated. Only selected accepted specimens are packaged; SOURCE_CATALOG.json is the complete provenance manifest. REVIEW_RECEIPT.json lists selection and exclusions. Not for diagnosis.\n"),
+        + (
+            "Experimental catalog: morphology review pending.\n"
+            if receipt is None
+            else "Review-filtered bundle: imported human declarations, not independently authenticated. Only selected accepted specimens are packaged; SOURCE_CATALOG.json is the complete provenance manifest. REVIEW_RECEIPT.json lists selection and exclusions. Not for diagnosis.\n"
+        ),
         encoding="utf-8",
     )
     return payload["sourceCatalogSha256"]
@@ -208,7 +211,11 @@ def bundle_budgets(output, root, policy, model_groups, records, warnings):
     bounds = policy["buildBudgets"]
     manifest_sizes = {
         name: (output / name).stat().st_size
-        for name in ("cell-catalog-data.js", "SOURCE_CATALOG.json", "REVIEW_RECEIPT.json")
+        for name in (
+            "cell-catalog-data.js",
+            "SOURCE_CATALOG.json",
+            "REVIEW_RECEIPT.json",
+        )
         if (output / name).is_file()
     }
     for name, size in manifest_sizes.items():
@@ -247,7 +254,9 @@ def package(catalog_dir, output, root=ROOT, review=None):
     records, counts = collect_records(source, data)
     receipt = None
     if review is not None:
-        samples, receipt = import_review(review, data["samples"], file_sha256(source / "catalog.json"))
+        samples, receipt = import_review(
+            review, data["samples"], file_sha256(source / "catalog.json")
+        )
         selected = set(receipt["selected_ids"])
         records = [r for r in records if r["id"] in selected]
         counts = Counter(r["cellType"] for r in records)
@@ -280,6 +289,10 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("catalog")
     p.add_argument("output")
-    p.add_argument("--review", type=Path, help="Build a separate balanced bundle from completed review CSV")
+    p.add_argument(
+        "--review",
+        type=Path,
+        help="Build a separate balanced bundle from completed review CSV",
+    )
     a = p.parse_args()
     print(json.dumps(package(a.catalog, a.output, review=a.review), ensure_ascii=False))

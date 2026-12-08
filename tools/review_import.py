@@ -25,7 +25,9 @@ def decision(row):
         return "pending"
     if status != "reviewed" or not values["reviewer"]:
         raise ValueError("reviewed row requires reviewer and reviewed status")
-    label, mask, result = (values[key] for key in ("label_assessment", "mask_assessment", "decision"))
+    label, mask, result = (
+        values[key] for key in ("label_assessment", "mask_assessment", "decision")
+    )
     if label not in ("agree", "disagree", "uncertain"):
         raise ValueError("invalid label assessment")
     if mask not in ("adequate", "needs_correction", "uncertain"):
@@ -40,11 +42,17 @@ def decision(row):
 
 
 def verify_identity(row, sample, source_hash):
-    if row["catalog_sha256"] != source_hash or row["dataset_class"] != sample["cell_type"]:
+    if (
+        row["catalog_sha256"] != source_hash
+        or row["dataset_class"] != sample["cell_type"]
+    ):
         raise ValueError("review catalog or class mismatch")
     if any(row[key] != sample[key] for key in IDENTITY):
         raise ValueError("review specimen path or hash mismatch")
-    if row["technical_status"] != "technical_pass" or sample["qa"]["status"] != "technical_pass":
+    if (
+        row["technical_status"] != "technical_pass"
+        or sample["qa"]["status"] != "technical_pass"
+    ):
         raise ValueError("review requires technical acceptance")
 
 
@@ -53,8 +61,14 @@ def load_review(review_path, samples, source_hash):
         raw = f.read(MAX_REVIEW_BYTES + 1)
     if len(raw) > MAX_REVIEW_BYTES:
         raise ValueError("review file exceeds hard size limit")
-    reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""), strict=True)
-    if not reader.fieldnames or len(reader.fieldnames) != len(FIELDS) or set(reader.fieldnames) != set(FIELDS):
+    reader = csv.DictReader(
+        io.StringIO(raw.decode("utf-8-sig"), newline=""), strict=True
+    )
+    if (
+        not reader.fieldnames
+        or len(reader.fieldnames) != len(FIELDS)
+        or set(reader.fieldnames) != set(FIELDS)
+    ):
         raise ValueError("review CSV header mismatch")
     by_id = {sample["id"]: sample for sample in samples}
     if len(by_id) != len(samples):
@@ -84,7 +98,10 @@ def select_reviewed(samples, results, source_hash, review_hash):
             groups[cell].append(sample)
     per_class = min(len(group) for group in groups.values())
     if not per_class:
-        raise ValueError("reviewed bundle needs accepted specimens in all five classes: " + json.dumps({cell: len(rows) for cell, rows in groups.items()}))
+        raise ValueError(
+            "reviewed bundle needs accepted specimens in all five classes: "
+            + json.dumps({cell: len(rows) for cell, rows in groups.items()})
+        )
     # Preserve deterministic source order. No unapproved row can fill a shortage.
     selected_ids = {row["id"] for rows in groups.values() for row in rows[:per_class]}
     selected = [s for s in samples if s["id"] in selected_ids]
@@ -103,14 +120,21 @@ def select_reviewed(samples, results, source_hash, review_hash):
         "uncertain": totals["uncertain"],
         "accepted_withheld_for_balance": totals["accepted"] - len(selected),
         "classes": {
-            cell: {status: counts[cell][status] for status in ("accepted", "pending", "rejected", "uncertain")}
+            cell: {
+                status: counts[cell][status]
+                for status in ("accepted", "pending", "rejected", "uncertain")
+            }
             for cell in CLASSES
         },
         "qualification": "Imported human declarations; reviewer identity and competence are not independently authenticated.",
     }
     # Progress is isolated by source snapshot and selected subset, not reviewer notes.
-    identity = json.dumps(["reviewed-v1", source_hash, receipt["selected_ids"]], separators=(",", ":"))
-    receipt["history_catalog_sha256"] = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+    identity = json.dumps(
+        ["reviewed-v1", source_hash, receipt["selected_ids"]], separators=(",", ":")
+    )
+    receipt["history_catalog_sha256"] = hashlib.sha256(
+        identity.encode("utf-8")
+    ).hexdigest()
     return selected, receipt
 
 
