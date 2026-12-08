@@ -94,7 +94,12 @@ def verify_mode(page, mode, lookup, output):
 
 
 def history_total(page, column):
-    return sum(int(text) for text in page.locator(f"#atlasHistory tr td:nth-child({column})").all_inner_texts())
+    return sum(
+        int(text)
+        for text in page.locator(
+            f"#atlasHistory tr td:nth-child({column})"
+        ).all_inner_texts()
+    )
 
 
 def verify_history(page, lookup, output):
@@ -104,7 +109,11 @@ def verify_history(page, lookup, output):
     assert history_total(page, 2) == 10
     assert history_total(page, 3) == 1
     assert history_total(page, 4) == 1
-    missed_class = page.locator("#atlasHistory tr").filter(has=page.locator("td:nth-child(4)", has_text="1")).get_attribute("data-class")
+    missed_class = (
+        page.locator("#atlasHistory tr")
+        .filter(has=page.locator("td:nth-child(4)", has_text="1"))
+        .get_attribute("data-class")
+    )
     page.locator("#atlasTraining").select_option("review")
     expect(page.locator("#atlasProgress")).to_have_text("Вопрос 1 / 1")
     correct, _, cell = question_answer(page, "photo", lookup)
@@ -125,7 +134,10 @@ def verify_history(page, lookup, output):
     page.locator("#atlasMode").select_option("photo")
     assert history_total(page, 2) == 11
     assert history_total(page, 4) == 0
-    print("PROOF ATLAS02-HISTORY reload, mode isolation, correction and empty review PASS", flush=True)
+    print(
+        "PROOF ATLAS02-HISTORY reload, mode isolation, correction and empty review PASS",
+        flush=True,
+    )
     return missed_class
 
 
@@ -134,7 +146,7 @@ def verify_weak_training(page, lookup, weak, output):
     counts = {k: 0 for k in NAMES}
     seen = set()
     for i in range(10):
-        expect(page.locator("#atlasProgress")).to_have_text(f"Вопрос {i+1} / 10")
+        expect(page.locator("#atlasProgress")).to_have_text(f"Вопрос {i + 1} / 10")
         correct, identifier, cell = question_answer(page, "photo", lookup)
         assert identifier not in seen
         seen.add(identifier)
@@ -153,25 +165,31 @@ def verify_weak_training(page, lookup, weak, output):
     assert history_total(page, 2) == 0
     page.locator("#atlasMode").select_option("reverse")
     assert history_total(page, 2) == 0
-    print("PROOF ATLAS02-WEAK 10/10; 4 weak targets, all five classes; clear persists", flush=True)
+    print(
+        "PROOF ATLAS02-WEAK 10/10; 4 weak targets, all five classes; clear persists",
+        flush=True,
+    )
     return counts
 
 
 def verify_blocked_storage(browser, bundle, lookup, output):
-    page = browser.new_page(viewport={"width":320,"height":760})
+    page = browser.new_page(viewport={"width": 320, "height": 760})
     page.add_init_script("""Object.defineProperty(window, 'localStorage', {
       get(){throw new DOMException('Storage blocked','SecurityError')}
     });""")
-    page.goto((bundle/"atlas.html").resolve().as_uri())
+    page.goto((bundle / "atlas.html").resolve().as_uri())
     expect(page.locator("#atlasStorage")).to_have_attribute("data-state", "unavailable")
     correct, _, _ = question_answer(page, "photo", lookup)
     correct.click()
     assert history_total(page, 2) == 1
     expect(page.locator("#atlasStorage")).to_have_attribute("data-state", "unavailable")
     page.wait_for_function("document.documentElement.scrollWidth<=window.innerWidth")
-    page.screenshot(path=str(output/"atlas02-blocked-mobile.png"),full_page=True)
+    page.screenshot(path=str(output / "atlas02-blocked-mobile.png"), full_page=True)
     page.close()
-    print("PROOF ATLAS02-FALLBACK blocked storage; in-memory learning and 320px layout PASS", flush=True)
+    print(
+        "PROOF ATLAS02-FALLBACK blocked storage; in-memory learning and 320px layout PASS",
+        flush=True,
+    )
 
 
 def run(bundle, output):
@@ -209,7 +227,7 @@ def run(bundle, output):
             "PROOF ATLAS01-PHOTOS 100/100 hashes and actual Chromium decode; mobile 320px",
             flush=True,
         )
-        page.set_viewport_size({"width":1280,"height":900})
+        page.set_viewport_size({"width": 1280, "height": 900})
         weak = verify_history(page, lookup, output)
         report["weak_training"] = verify_weak_training(page, lookup, weak, output)
         verify_blocked_storage(browser, bundle, lookup, output)
