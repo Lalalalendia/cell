@@ -7,7 +7,8 @@ test("all five dataset classes have four educational fields", () => {
   assert.deepEqual(Object.keys(morphology.profiles).sort(), Object.keys(types.CLASSES).sort());
   for (const profile of Object.values(morphology.profiles)) {
     assert.deepEqual(Object.keys(profile).sort(), ["caution", "clue", "cytoplasm", "nucleus"]);
-    for (const value of Object.values(profile)) assert.ok(typeof value === "string" && value.length > 10);
+    for (const value of Object.values(profile))
+      assert.ok(typeof value === "string" && value.length > 10);
   }
 });
 test("all 25 class pairs select the correct explanation and contrast", () => {
