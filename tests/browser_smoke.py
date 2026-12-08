@@ -1,0 +1,196 @@
+"""SIM-02: actual Chromium input and drawing, with real WBCAtt+ sample PNGs.
+
+The test-only observer records canvas drawImage calls without replacing their behavior.
+No direct mutation of simulation state. All game actions use the public UI.
+"""
+import argparse
+import base64
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+from PIL import Image, ImageDraw
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+OBSERVE = """
+(() => {
+  let seed = 0xC311;
+  Math.random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  window.__cellDraw = {count:0,last:null};
+  const original = CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage = function(image,...args) {
+    const result = original.call(this,image,...args);
+    if(this.canvas.id==='field') {
+      const m = this.getTransform();
+      window.__cellDraw.count++;
+      window.__cellDraw.last = {
+        width:image.naturalWidth,height:image.naturalHeight,
+        a:m.a,b:m.b,c:m.c,d:m.d,e:m.e,f:m.f,
+        determinant:m.a*m.d-m.b*m.c,args
+      };
+    }
+    return result;
+  };
+})();
+"""
+
+def check(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+def png_bytes(mode, color):
+    out = io.BytesIO()
+    Image.new(mode, (48, 48), color).save(out, format="PNG")
+    return out.getvalue()
+
+def evidence(page, output, name):
+    frame = page.evaluate("""() => ({
+        image:document.querySelector('#field').toDataURL('image/png'),
+        x:sim.state.player.x,y:sim.state.player.y,
+        draw:window.__cellDraw.last
+    })""")
+    raw = base64.b64decode(frame["image"].split(",", 1)[1])
+    (output / (name + "-canvas.png")).write_bytes(raw)
+    with Image.open(io.BytesIO(raw)) as im:
+        x, y = round(frame["x"]), round(frame["y"])
+        im.crop((x-48,y-48,x+48,y+48)).resize((288,288),Image.Resampling.NEAREST).save(output / (name + "-detail.png"))
+    page.screenshot(path=str(output / (name + "-page.png")), full_page=True, animations="disabled")
+    frame.pop("image")
+    return frame
+
+def mark(report, name, **details):
+    report["checks"].append({"name":name,"result":"PASS",**details})
+    print("PROOF " + name, flush=True)
+
+def import_sprite(page, sample, models):
+    path = models / sample["sprite"]
+    check(hashlib.sha256(path.read_bytes()).hexdigest() == sample["sprite_sha256"], "sprite hash")
+    before = page.evaluate("window.__cellDraw.count")
+    page.locator("#spriteInput").set_input_files(str(path))
+    expect(page.locator("#spriteStatus")).to_contain_text(path.name)
+    width, height = sample["sprite_size_px"]
+    page.wait_for_function("(a)=>window.__cellDraw.count>a[0]&&window.__cellDraw.last?.width===a[1]&&window.__cellDraw.last?.height===a[2]", arg=[before,width,height])
+    return page.evaluate("window.__cellDraw.last")
+
+def run(models, output):
+    output.mkdir(parents=True, exist_ok=True)
+    manifest = json.loads((models / "manifest.json").read_text(encoding="utf-8"))
+    samples = manifest["samples"]
+    check(len(samples)==3 and len({s["id"] for s in samples})==3,"three unique real models required")
+    report = {"schema":1,"commit":os.environ.get("GITHUB_SHA"),"checks":[],"browser_errors":[],"sources":manifest["sources"],"sample_ids":[s["id"] for s in samples]}
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True)
+        report["chromium"] = browser.version
+        context = browser.new_context(viewport={"width":1280,"height":960},device_scale_factor=1)
+        context.add_init_script(OBSERVE)
+        page = context.new_page()
+        page.on("pageerror", lambda exc: report["browser_errors"].append(str(exc)))
+        page.on("console", lambda msg: report["browser_errors"].append(msg.text) if msg.type=="error" else None)
+        page.goto((ROOT / "index.html").as_uri())
+        page.wait_for_function("sim.state.elapsed>0")
+        expect(page.locator("#score")).to_have_text("0 / 12")
+        expect(page.locator("#spriteStatus")).to_contain_text("Используется схема")
+        evidence(page,output,"01-procedural")
+        mark(report,"SIM02-BOOT",protocol="file://")
+        for i,sample in enumerate(samples,2):
+            last = import_sprite(page,sample,models)
+            check(abs(last["determinant"]-1)<1e-8,"area-preserving resting draw")
+            frame=evidence(page,output,f"{i:02d}-real")
+            mark(report,f"SIM02-REAL-{i-1}",sample=sample["id"],size=sample["sprite_size_px"],draw=frame["draw"])
+
+        # Use the first specimen for movement and subsequent checks.
+        import_sprite(page,samples[0],models)
+        canvas=page.locator("#field")
+        canvas.focus()
+        page.keyboard.down("ArrowRight")
+        try:
+            page.wait_for_function("sim.state.player.x>175 && sim.state.player.vx>100 && window.__cellDraw.last?.a>1.035")
+            frame=evidence(page,output,"05-moving")
+            draw=frame["draw"]
+            check(draw["a"]>1.02 and draw["d"]<1 and abs(draw["determinant"]-1)<1e-8,"actual horizontal canvas deformation")
+            mark(report,"SIM02-MOVEMENT-DEFORMATION",draw=draw,position=[frame["x"],frame["y"]])
+        finally:
+            page.keyboard.up("ArrowRight")
+        page.wait_for_function("Math.hypot(sim.state.player.vx,sim.state.player.vy)<1")
+        old_x=page.evaluate("sim.state.player.x")
+        page.wait_for_timeout(250)
+        check(abs(page.evaluate("sim.state.player.x")-old_x)<2,"keyboard release stops movement")
+        mark(report,"SIM02-KEY-RELEASE")
+
+        # A failed import must not replace the previous valid texture.
+        before=page.evaluate("sprite.naturalWidth")
+        for name,buf in (("opaque.png",png_bytes("RGB",(255,255,255))),("empty.png",png_bytes("RGBA",(0,0,0,0))),("broken.png",b"not a PNG")):
+            page.locator("#spriteInput").set_input_files({"name":name,"mimeType":"image/png","buffer":buf})
+            expect(page.locator("#spriteStatus")).to_contain_text("Ошибка")
+            check(page.evaluate("sprite.naturalWidth")==before,"invalid import replaced active model")
+        mark(report,"SIM02-INVALID-IMPORT",cases=3)
+        page.locator("#clearSprite").click()
+        expect(page.locator("#spriteStatus")).to_contain_text("Используется схема")
+        check(page.evaluate("sprite===null"),"schematic fallback")
+        mark(report,"SIM02-SCHEME-FALLBACK")
+        import_sprite(page,samples[0],models)
+
+        page.locator("#reset").click()
+        canvas.focus()
+        page.keyboard.press("Space")
+        page.wait_for_timeout(150)
+        expect(page.locator("#score")).to_have_text("0 / 12")
+        mark(report,"SIM02-RANGE-REJECTION")
+
+        page.locator("#auto").click()
+        expect(page.locator("#auto")).to_have_attribute("aria-pressed","true")
+        page.locator("#engulf").hover()
+        page.mouse.down()
+        try:
+            page.wait_for_function("sim.state.eaten>=1",timeout=20000)
+            evidence(page,output,"06-phagocytosis")
+            mark(report,"SIM02-PHAGOCYTOSIS",count=page.evaluate("sim.state.eaten"))
+            page.wait_for_function("sim.state.done===true",timeout=45000)
+            expect(page.locator("#score")).to_have_text("12 / 12")
+            evidence(page,output,"07-complete")
+            mark(report,"SIM02-COMPLETE",elapsed=page.evaluate("sim.state.elapsed"))
+        finally:
+            page.mouse.up()
+        page.locator("#reset").click()
+        expect(page.locator("#score")).to_have_text("0 / 12")
+        expect(page.locator("#auto")).to_have_attribute("aria-pressed","false")
+        check(page.evaluate("!sim.state.done && sprite!==null && sim.state.player.x===120"),"reset and appearance")
+        mark(report,"SIM02-RESET")
+        context.close()
+
+        mobile=browser.new_context(viewport={"width":390,"height":844},device_scale_factor=1,is_mobile=True,has_touch=True)
+        mobile.add_init_script(OBSERVE)
+        phone=mobile.new_page()
+        phone.on("pageerror",lambda exc:report["browser_errors"].append(str(exc)))
+        phone.on("console",lambda msg:report["browser_errors"].append(msg.text) if msg.type=="error" else None)
+        phone.goto((ROOT/"index.html").as_uri())
+        import_sprite(phone,samples[1],models)
+        for width in (320,390):
+            phone.set_viewport_size({"width":width,"height":844})
+            phone.wait_for_function("document.documentElement.scrollWidth <= window.innerWidth")
+        field=phone.locator("#field")
+        rect=field.bounding_box()
+        field.tap(position={"x":rect["width"]*.65,"y":rect["height"]*.5})
+        phone.wait_for_function("sim.state.target!==null && sim.state.player.x>145")
+        target=phone.evaluate("sim.state.target")
+        check(abs(target["x"]-624)<12 and abs(target["y"]-270)<12,"touch coordinate mapping")
+        evidence(phone,output,"08-mobile")
+        mark(report,"SIM02-MOBILE-TOUCH",widths=[320,390],target=target)
+        mobile.close()
+        browser.close()
+    check(not report["browser_errors"],"browser errors: "+str(report["browser_errors"]))
+    mark(report,"SIM02-NO-BROWSER-ERRORS")
+    (output/"report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding="utf-8")
+    print(f"SIM-02: {len(report['checks'])}/{len(report['checks'])} PASS",flush=True)
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("models",type=Path)
+    parser.add_argument("output",type=Path)
+    args=parser.parse_args()
+    run(args.models,args.output)
