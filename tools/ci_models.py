@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from tools.build_models import file_sha256
+from tools.catalog_profile import CATALOG_COUNT, PER_CLASS, require_baseline
 
 SOURCE = {
     "archive": "2a1730ce3a772e34bd1089b1aec44597e75b94ab0d26fbe697cb1189a9155090",
@@ -48,9 +49,10 @@ def validate_prepared(root):
     ):
         raise ValueError("expected three neutrophil samples")
     counts = Counter(s["cell_type"] for s in catalog["samples"])
-    if counts != {k: 20 for k in CLASSES}:
-        raise ValueError("expected 100 balanced catalog samples")
-    if quality["accepted"] != 100 or quality["pixel_mismatches"] != 0:
+    if counts != {k: PER_CLASS for k in CLASSES}:
+        raise ValueError("expected balanced catalog samples")
+    require_baseline(catalog["samples"])
+    if quality["accepted"] != CATALOG_COUNT or quality["pixel_mismatches"] != 0:
         raise ValueError("cached quality report mismatch")
     verify_samples(root / "sample", sample["samples"])
     verify_samples(root / "catalog", catalog["samples"])
@@ -90,7 +92,7 @@ def main():
     parser.add_argument("mode", choices=("seal", "verify"))
     args = parser.parse_args()
     count = (seal if args.mode == "seal" else verify)(args.root)
-    print(f"PROOF CI01-CACHE {args.mode}: {count} files verified; 3 + 100 specimens")
+    print(f"PROOF CI01-CACHE {args.mode}: {count} files verified; 3 + {CATALOG_COUNT} specimens")
 
 
 if __name__ == "__main__":
