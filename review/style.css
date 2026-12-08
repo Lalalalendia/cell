@@ -37,3 +37,13 @@ dd { margin: 0; overflow-wrap: anywhere; }
   .actions button { flex: 1 1 130px; }
   dl { grid-template-columns: minmax(0,1fr); }
 }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+.legend i { display: inline-block; width: 15px; height: 15px; border: 1px solid #889da6; border-radius: 2px; }
+.mask0 { background: #1e2830; }
+.mask1 { background: #f19f3d; }
+.mask2 { background: #33ccee; }
+.mask3 { background: #f078f0; }
+.mask4 { background: #ff007c; }
+.mask5 { background: #3df53d; }

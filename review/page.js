@@ -125,13 +125,13 @@ const CellReviewPage = {
       return [dt, dd];
     }));
   },
-  figure(path, title) {
+  figure(path, title, preview = null) {
     const fig = document.createElement("figure");
     const img = document.createElement("img");
     const caption = document.createElement("figcaption");
     const link = document.createElement("a");
     const url = "../" + path;
-    img.src = url;
+    img.src = preview || url;
     img.alt = title;
     link.href = url;
     link.target = "_blank";
@@ -159,12 +159,18 @@ const CellReviewPage = {
     app.reviewImageStatus.textContent = "Загрузка трёх изображений…";
     app.reviewImageStatus.dataset.state = "loading";
     const pictures = [
-      this.figure(row.photo, "Фотография"), this.figure(row.mask, "Маска"),
+      this.figure(row.photo, "Фотография"),
+      this.figure(row.mask, "Исходная маска (цветное представление)", "masks/" + row.mask_sha256 + ".png"),
       this.figure(row.sprite, "Выделенная модель"),
     ];
     try {
-      await Promise.all(pictures.map(({ img }) => img.decode()));
+      const rawMask = new Image();
+      rawMask.src = "../" + row.mask;
+      await Promise.all([...pictures.map(({ img }) => img.decode()), rawMask.decode()]);
       if (generation !== app.generation) return;
+      if (pictures.slice(0, 2).some(({ img }) => img.naturalWidth !== rawMask.naturalWidth ||
+          img.naturalHeight !== rawMask.naturalHeight))
+        throw Error("Image dimensions mismatch");
       app.reviewImages.replaceChildren(...pictures.map(({ fig }) => fig));
       app.loaded = true;
       app.reviewImageStatus.textContent = "Все три изображения загружены.";
@@ -225,7 +231,7 @@ const CellReviewPage = {
     this.controls(app);
     try {
       if (file.size > CellReviewCSV.MAX_BYTES) throw Error("CSV превышает допустимый размер");
-      CellReviewRecords.importRows(app.state, CellReviewCSV.parse(await file.text()));
+      CellReviewRecords.importRows(app.state, CellReviewCSV.parse(new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer())));
       this.persist(app);
       app.busy = false;
       this.queue(app);
