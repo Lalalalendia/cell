@@ -14,6 +14,9 @@ const CellAtlasPage = {
       "atlasHistory",
       "atlasStorage",
       "atlasHistoryReset",
+      "atlasExplanation",
+      "atlasFeatures",
+      "atlasContrast",
     ];
     const app = Object.fromEntries(ids.map((id) => [id, document.getElementById(id)]));
     app.generation = 0;
@@ -49,6 +52,7 @@ const CellAtlasPage = {
     app.atlasTraining.disabled = app.atlasHistoryReset.disabled = true;
     app.atlasChoices.replaceChildren();
     app.atlasImage.hidden = true;
+    this.clearExplanation(app);
     app.atlasFeedback.textContent = message;
   },
   restart(app) {
@@ -151,11 +155,48 @@ const CellAtlasPage = {
     button.addEventListener("click", () => this.answer(app, c.id));
     return button;
   },
+  clearExplanation(app) {
+    app.atlasExplanation.hidden = true;
+    app.atlasFeatures.replaceChildren();
+    app.atlasContrast.replaceChildren();
+    app.atlasContrast.hidden = true;
+  },
+  features(profile) {
+    const list = document.createElement("dl");
+    for (const [label, value] of [
+      ["Ядро", profile.nucleus],
+      ["Цитоплазма и гранулы", profile.cytoplasm],
+      ["На что смотреть", profile.clue],
+      ["Важная оговорка", profile.caution],
+    ]) {
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const description = document.createElement("dd");
+      description.textContent = value;
+      list.append(term, description);
+    }
+    return list;
+  },
+  explain(app, q, id) {
+    const chosen = q.choices.find((c) => c.id === id).cellType;
+    const result = CellAtlasMorphology.explain(q.target.cellType, chosen);
+    const heading = document.createElement("h3");
+    heading.textContent = this.name(q.target.cellType);
+    app.atlasFeatures.replaceChildren(heading, this.features(result.expected));
+    if (result.contrast) {
+      const contrastHeading = document.createElement("h3");
+      contrastHeading.textContent = "Вы выбрали: " + this.name(chosen);
+      app.atlasContrast.replaceChildren(contrastHeading, this.features(result.contrast));
+      app.atlasContrast.hidden = false;
+    }
+    app.atlasExplanation.hidden = false;
+  },
   async render(app) {
     const generation = ++app.generation,
       session = app.session,
       q = CellAtlasQuiz.current(session);
     app.atlasChoices.replaceChildren();
+    this.clearExplanation(app);
     app.atlasNext.disabled = true;
     app.atlasImage.hidden = true;
     const stats = this.updateStats(app);
@@ -214,7 +255,14 @@ const CellAtlasPage = {
     app.atlasNext.textContent =
       app.session.index + 1 === app.session.questions.length ? "Итог" : "Следующий вопрос";
     app.atlasNext.disabled = false;
+    this.explain(app, q, id);
     this.updateStats(app);
   },
 };
-CellLoader.define(["cell-types.js", "cell-catalog-data.js", "atlas/quiz.js", "atlas/history.js"]);
+CellLoader.define([
+  "cell-types.js",
+  "cell-catalog-data.js",
+  "atlas/quiz.js",
+  "atlas/history.js",
+  "atlas/morphology.js",
+]);
