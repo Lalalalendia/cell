@@ -118,7 +118,6 @@ def verify_atlas_compact(page, output):
     page.set_viewport_size({"width": 320, "height": 760})
 
 
-
 def wait_launch(page, cell, specimen, role=None):
     page.wait_for_function(
         "([cell,id])=>sim.state.cellType===cell && activeSpecimen===id && sprite?.naturalWidth>0",
