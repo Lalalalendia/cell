@@ -653,7 +653,6 @@ def verify_offscreen_guidance(page, output, report):
     )
 
 
-
 def mobile_action_metrics(page, action):
     page.evaluate("window.scrollTo(0, 0)")
     button = page.locator("#" + action)
@@ -668,8 +667,7 @@ def mobile_action_metrics(page, action):
         "field_bottom": round(field["y"] + field["height"], 1),
         "action_top": round(bounds["y"], 1),
         "action_bottom": round(bounds["y"] + bounds["height"], 1),
-        "initially_visible": bounds["y"] >= 0
-        and bounds["y"] + bounds["height"] <= 760,
+        "initially_visible": bounds["y"] >= 0 and bounds["y"] + bounds["height"] <= 760,
         "page_height": page.evaluate("document.documentElement.scrollHeight"),
     }
     button.scroll_into_view_if_needed()
