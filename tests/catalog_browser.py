@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from tests.browser_smoke import OBSERVE, evidence, check
+from tests.lesson_browser import verify_lesson
 from tools.catalog_profile import CATALOG_COUNT, PER_CLASS
 
 
@@ -230,6 +231,7 @@ def verify_eosinophil(page, output, groups, report):
         "completed four releases",
     )
     evidence(page, output, "eos-complete")
+    verify_lesson(page, output, "eosinophil")
     report["checks"].append("GAME03-complete")
     page.locator("#reset").click()
     check(
@@ -297,6 +299,7 @@ def verify_basophil(page, output, groups, report):
         "all eight additional tracers",
     )
     evidence(page, output, "baso-after")
+    verify_lesson(page, output, "basophil")
     report["checks"].append("GAME04-observation")
     page.locator("#reset").click()
     check(
@@ -394,6 +397,7 @@ def verify_macrophage_cleanup(page, output, groups, report):
         "cleanup complete",
     )
     evidence(page, output, "mono-complete")
+    verify_lesson(page, output, "monocyte")
     report["checks"].append("GAME05-cleanup")
     page.locator("#reset").click()
     check(
@@ -447,6 +451,7 @@ def verify_b_cell(page, output, report):
         "selective binding, not destruction",
     )
     evidence(page, output, "lymph-b-bound")
+    verify_lesson(page, output, "b")
     report["checks"].append("GAME06-B-selectivity")
 
 
@@ -475,6 +480,7 @@ def verify_cd8(page, output, report):
         "CD8 selective response",
     )
     evidence(page, output, "lymph-cd8-complete")
+    verify_lesson(page, output, "cd8")
     report["checks"].append("GAME06-CD8-specificity")
 
 
@@ -509,6 +515,7 @@ def verify_nk(page, output, report):
         "NK selective response",
     )
     evidence(page, output, "lymph-nk-complete")
+    verify_lesson(page, output, "nk")
     report["checks"].append("GAME06-NK-signals")
 
 
@@ -524,6 +531,7 @@ def verify_lymphocyte_reset(page, groups, report):
         ),
         "appearance preserves role and progress",
     )
+    expect(page.locator("#lessonPrompt")).to_have_text("Результат: 1 / 2")
     report["checks"].append("GAME06-appearance")
     page.locator("#reset").click()
     check(
@@ -532,6 +540,7 @@ def verify_lymphocyte_reset(page, groups, report):
         ),
         "restart retains role and resets targets",
     )
+    expect(page.locator("#lesson")).to_be_hidden()
     report["checks"].append("GAME06-reset")
     print(
         "PROOF GAME06-LYMPH 6/6; B, CD8, NK; generic image not subtype; selective targets",
