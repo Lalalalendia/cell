@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright, expect
+from tests.lesson_browser import verify_lesson
 
 ROOT = Path(__file__).resolve().parents[1]
 OBSERVE = """
@@ -199,6 +200,7 @@ def verify_phagocytosis(page, output, report):
     page.wait_for_timeout(150)
     expect(page.locator("#score")).to_have_text("0 / 12")
     mark(report, "SIM02-RANGE-REJECTION")
+    expect(page.locator("#lesson")).to_be_hidden()
 
     page.locator("#auto").click()
     expect(page.locator("#auto")).to_have_attribute("aria-pressed", "true")
@@ -214,7 +216,9 @@ def verify_phagocytosis(page, output, report):
         mark(report, "SIM02-COMPLETE", elapsed=page.evaluate("sim.state.elapsed"))
     finally:
         page.mouse.up()
+    verify_lesson(page, output, "neutrophil")
     page.locator("#reset").click()
+    expect(page.locator("#lesson")).to_be_hidden()
     expect(page.locator("#score")).to_have_text("0 / 12")
     expect(page.locator("#auto")).to_have_attribute("aria-pressed", "false")
     check(
