@@ -263,9 +263,13 @@
         "render/scene.js",
         "ui/catalog.js",
         "ui/input.js",
-        "ui/hud.js",
-        "ui/lesson.js"
+        "ui/session.js"
       ]
+    },
+    "ui/session.js": {
+      "layer": "ui",
+      "exports": ["CellSessionUI"],
+      "deps": ["cell-loader.js", "ui/hud.js", "ui/lesson.js"]
     },
     "ui/lesson.js": {
       "layer": "ui",
