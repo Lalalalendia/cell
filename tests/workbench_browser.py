@@ -62,7 +62,9 @@ def read_only(browser, source, output, *, control=False, other=None):
     )
     page.goto((source / "review/index.html").resolve().as_uri())
     ready(page)
-    expect(page.locator("#reviewCounts")).to_contain_text(f"ожидают {total} · приняты 0")
+    expect(page.locator("#reviewCounts")).to_contain_text(
+        f"ожидают {total} · приняты 0"
+    )
     if control:
         expect(page.locator("#reviewScope")).to_have_attribute("data-scope", "control")
     for cell in sorted({r["dataset_class"] for r in rows}):
@@ -94,13 +96,20 @@ def read_only(browser, source, output, *, control=False, other=None):
     page.screenshot(path=str(output / "review-desktop.png"), full_page=True)
     verify_layout(page, output)
     page.screenshot(path=str(output / "review-mobile.png"), full_page=True)
-    expect(page.locator("#reviewCounts")).to_contain_text(f"ожидают {total} · приняты 0")
+    expect(page.locator("#reviewCounts")).to_contain_text(
+        f"ожидают {total} · приняты 0"
+    )
     if other is not None:
         before = page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")
         confirm_import(page, other / "review/REVIEW.csv")
         expect(page.locator("#reviewMessage")).to_contain_text("Импорт отклонён")
-        expect(page.locator("#reviewCounts")).to_contain_text(f"ожидают {total} · приняты 0")
-        assert page.evaluate("JSON.stringify(Object.entries(localStorage).sort())") == before
+        expect(page.locator("#reviewCounts")).to_contain_text(
+            f"ожидают {total} · приняты 0"
+        )
+        assert (
+            page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")
+            == before
+        )
     page.close()
     assert not errors and not network, (errors, network)
     marker = "MODEL07-REAL" if control else "ATLAS05-REAL"
@@ -218,7 +227,10 @@ def run(source, output, control=None):
         read_only(browser, source, output, other=control)
         if control is not None:
             read_only(browser, control, output / "control", control=True, other=source)
-            print("PROOF MODEL07-CSV cross-catalog import rejected in both directions", flush=True)
+            print(
+                "PROOF MODEL07-CSV cross-catalog import rejected in both directions",
+                flush=True,
+            )
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             fixture_source, exported = synthetic_roundtrip(browser, root)
