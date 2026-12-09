@@ -29,8 +29,10 @@ const CellAtlasPage = {
       app.pools = CellAtlasQuiz.partition(app.catalog.groups);
       app.atlasTraining.querySelector('option[value="control"]').disabled = !app.pools.control;
       app.atlasControlNote.textContent = app.pools.control
-        ? "Тренировка: " + Object.values(app.pools.practice).flat().length +
-          " образцов; контроль: " + app.pools.reserve * 5 +
+        ? "Тренировка: " +
+          Object.values(app.pools.practice).flat().length +
+          " образцов; контроль: " +
+          app.pools.reserve * 5 +
           ". Контрольные клетки могли встречаться в игре, справочнике или старой версии."
         : "Контроль недоступен: нужно не менее 10 образцов каждого класса. Все доступны для тренировки.";
       app.catalogId =
@@ -235,8 +237,13 @@ const CellAtlasPage = {
     if (blind) app.atlasStats.replaceChildren();
     const stats = blind ? null : this.updateStats(app);
     app.atlasProgress.textContent = session.done
-      ? app.control ? "Контроль завершён" : "Сессия завершена"
-      : (app.control ? "Контроль: вопрос " : "Вопрос ") + (session.index + 1) + " / " + session.questions.length;
+      ? app.control
+        ? "Контроль завершён"
+        : "Сессия завершена"
+      : (app.control ? "Контроль: вопрос " : "Вопрос ") +
+        (session.index + 1) +
+        " / " +
+        session.questions.length;
     if (!q) {
       app.atlasPrompt.textContent = session.questions.length
         ? "Результат: " + stats.correct + " / " + stats.attempted
