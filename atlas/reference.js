@@ -84,14 +84,29 @@ const CellAtlasReference = {
     ])
       app[field].textContent = profile[key];
     app.refFunction.textContent = cell.description;
+    app.refGameCaution.textContent = this.limitations[id];
+  },
+  renderRoles(app, row = null) {
+    const id = app.refClass.value;
+    const roles = id === "lymphocyte" ? ["b", "cd8", "nk"] : [];
     app.refRoles.replaceChildren(
-      ...this.scenarios[id].map((text) => {
+      ...this.scenarios[id].map((text, i) => {
         const li = document.createElement("li");
         li.textContent = text;
+        if (row) {
+          const params = new URLSearchParams({ cell: id, specimen: row.id });
+          if (roles[i]) params.set("role", roles[i]);
+          const link = document.createElement("a");
+          link.className = "scenario-link";
+          link.href = "index.html#" + params.toString();
+          link.textContent = roles[i]
+            ? "Играть: " + CellTypes.getLymphRole(roles[i]).name
+            : "Играть этой клеткой";
+          li.append(link);
+        }
         return li;
       }),
     );
-    app.refGameCaution.textContent = this.limitations[id];
   },
   selectClass(app) {
     this.describe(app, app.refClass.value);
@@ -125,6 +140,7 @@ const CellAtlasReference = {
     const index = app.refSpecimen.selectedIndex;
     const row = rows[index];
     app.refImages.hidden = true;
+    this.renderRoles(app);
     app.refImages.replaceChildren();
     app.refMetadata.textContent = "";
     app.refPrev.disabled = !row || index === 0;
@@ -150,6 +166,7 @@ const CellAtlasReference = {
         throw Error("Image dimensions mismatch");
       app.refImages.replaceChildren(photo.figure, sprite.figure);
       app.refImages.hidden = false;
+      this.renderRoles(app, row);
       app.refMetadata.textContent =
         "Экземпляр " +
         row.id +

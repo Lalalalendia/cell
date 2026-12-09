@@ -90,7 +90,7 @@ const CellCatalogUI = {
     app.classSelect.value = app.sim.state.cellType;
     this.show(app, app.sim.state.cellType, app.activeSpecimen);
   },
-  async select(app, type, id) {
+  async select(app, type, id, role) {
     if (!app.runtimeCatalog) return;
     const generation = ++app.spriteGeneration;
     const sample = app.runtimeCatalog.groups[type].find((s) => s.id === id);
@@ -106,7 +106,8 @@ const CellCatalogUI = {
       if (generation !== app.spriteGeneration) return;
       if (image.naturalWidth !== sample.width || image.naturalHeight !== sample.height)
         throw Error("Размер модели не совпадает с каталогом");
-      if (type !== app.sim.state.cellType) app.reset(type);
+      if (type !== app.sim.state.cellType || (role && role !== app.sim.state.lymph?.role))
+        app.reset(type, role);
       app.sprite = image;
       app.activeSpecimen = sample.id;
       app.spriteInput.value = "";
@@ -124,8 +125,33 @@ const CellCatalogUI = {
       }
     }
   },
+  launch(app, hash) {
+    const groups = app.runtimeCatalog.groups;
+    const fallback = { type: "neutrophil", id: groups.neutrophil[0].id };
+    if (!hash) return fallback;
+    const params = new URLSearchParams(hash.slice(1));
+    const type = params.get("cell"),
+      id = params.get("specimen"),
+      role = params.get("role");
+    const validRole =
+      type === "lymphocyte" ? Object.hasOwn(CellTypes.LYMPH_ROLES, role) : !params.has("role");
+    const count = type === "lymphocyte" ? 3 : 2;
+    if (
+      Object.hasOwn(groups, type) &&
+      validRole &&
+      [...params.keys()].length === count &&
+      groups[type].some((sample) => sample.id === id)
+    )
+      return { type, id, role: role || undefined };
+    app.catalogStatus.textContent += " Некорректная ссылка на сценарий: открыт стандартный.";
+    return fallback;
+  },
   init(app) {
-    if (!globalThis.CELL_CATALOG) return;
+    if (!globalThis.CELL_CATALOG) {
+      if (location.hash)
+        app.spriteStatus.textContent = "Для ссылки на сценарий нужна полная сборка.";
+      return;
+    }
     const { classSelect, specimenSelect, catalogStatus } = app;
     try {
       app.runtimeCatalog = CellTypes.catalog(globalThis.CELL_CATALOG);
@@ -141,7 +167,8 @@ const CellCatalogUI = {
         CellTypes.reviewText(app.runtimeCatalog.expertReview) +
         " Источник и лицензии — ATTRIBUTION.txt.";
       this.sync(app);
-      this.select(app, "neutrophil", app.runtimeCatalog.groups.neutrophil[0].id);
+      const selected = this.launch(app, location.hash);
+      this.select(app, selected.type, selected.id, selected.role);
     } catch (e) {
       app.runtimeCatalog = null;
       classSelect.disabled = specimenSelect.disabled = true;
