@@ -138,7 +138,11 @@ def prepare(samples, source_hash, *, control=False):
                     "review queue requires unreviewed technically accepted specimens"
                 )
             cohort = (
-                "control" if control else "baseline" if index < BASELINE_PER_CLASS else "new"
+                "control"
+                if control
+                else "baseline"
+                if index < BASELINE_PER_CLASS
+                else "new"
             )
             records.append(review_row(row, source_hash, cohort, reasons[row["id"]]))
     records.sort(
@@ -184,9 +188,12 @@ def generate(catalog_dir, *, control=False):
         json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     (review / "REVIEW_README.txt").write_text(
-        ("CELL MODEL-07: CONTROL CANDIDATES, NOT DIAGNOSTIC VALIDATION.\n"
-         if control else "CELL MODEL-03: HUMAN REVIEW, NOT DIAGNOSTIC VALIDATION.\n")
-        +         "Open review/index.html in the extracted artifact for the offline review workbench; export the complete CSV regularly. "
+        (
+            "CELL MODEL-07: CONTROL CANDIDATES, NOT DIAGNOSTIC VALIDATION.\n"
+            if control
+            else "CELL MODEL-03: HUMAN REVIEW, NOT DIAGNOSTIC VALIDATION.\n"
+        )
+        + "Open review/index.html in the extracted artifact for the offline review workbench; export the complete CSV regularly. "
         "Paths in REVIEW.csv are relative to the catalog root (one level above review/). "
         "Open the original photograph, indexed mask and segmented PNG at full resolution; "
         "class sheets are navigation aids, not substitutes for full-size review. "
@@ -197,8 +204,11 @@ def generate(catalog_dir, *, control=False):
         "All rows begin pending. Priority reasons are relative technical review cues, not abnormality or diagnostic labels. "
         "Compare distributions of upstream annotations in REVIEW_SUMMARY.json; they are not independently validated. "
         "Keep all rows, catalog hash, paths and asset hashes unchanged. "
-        + ("Keep this control CSV separate from training conclusions. Never package these candidates as a game or training catalog. "
-           if control else "To build a separate review-filtered bundle: python -m tools.pack_game CATALOG OUTPUT --review COMPLETED.csv. ")
+        + (
+            "Keep this control CSV separate from training conclusions. Never package these candidates as a game or training catalog. "
+            if control
+            else "To build a separate review-filtered bundle: python -m tools.pack_game CATALOG OUTPUT --review COMPLETED.csv. "
+        )
         + "The importer validates declarations, not reviewer credentials; no automatic expert approval.\n",
         encoding="utf-8",
     )
