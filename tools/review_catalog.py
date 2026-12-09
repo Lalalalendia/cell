@@ -9,6 +9,7 @@ from statistics import median
 
 from tools.build_models import file_sha256
 from tools.catalog_profile import BASELINE_PER_CLASS, BASELINE_PREFIX, require_baseline
+from tools.control_catalog import PURPOSE, check_rows
 
 ATTRIBUTES = (
     "cell_size",
@@ -67,14 +68,14 @@ def describe(rows):
     }
 
 
-def priority_reasons(rows):
+def priority_reasons(rows, *, control=False):
     reasons = {r["id"]: [] for r in rows}
     by_nucleus = sorted(rows, key=lambda r: (r["nucleus_area_fraction"], r["id"]))
     by_connected = sorted(
         rows, key=lambda r: (r["qa"]["largest_component_fraction"], r["id"])
     )
     for label, chosen in (
-        ("new_specimen", rows[BASELINE_PER_CLASS:]),
+        ("new_specimen", [] if control else rows[BASELINE_PER_CLASS:]),
         ("lowest_connectivity_in_class", by_connected[:3]),
         ("low_nucleus_fraction_in_class", by_nucleus[:3]),
         ("high_nucleus_fraction_in_class", by_nucleus[-3:]),
@@ -115,13 +116,17 @@ def review_row(row, source_hash, cohort, reasons):
     }
 
 
-def prepare(samples, source_hash):
+def prepare(samples, source_hash, *, control=False):
     records, classes = [], {}
     for cell in BASELINE_PREFIX:
         rows = [r for r in samples if r["cell_type"] == cell]
         old = rows[:BASELINE_PER_CLASS]
-        reasons = priority_reasons(rows)
-        classes[cell] = {"baseline": describe(old), "expanded": describe(rows)}
+        reasons = priority_reasons(rows, control=control)
+        classes[cell] = (
+            {"control": describe(rows)}
+            if control
+            else {"baseline": describe(old), "expanded": describe(rows)}
+        )
         for index, row in enumerate(rows):
             qa = row["qa"]
             if (
@@ -132,7 +137,9 @@ def prepare(samples, source_hash):
                 raise ValueError(
                     "review queue requires unreviewed technically accepted specimens"
                 )
-            cohort = "baseline" if index < BASELINE_PER_CLASS else "new"
+            cohort = (
+                "control" if control else "baseline" if index < BASELINE_PER_CLASS else "new"
+            )
             records.append(review_row(row, source_hash, cohort, reasons[row["id"]]))
     records.sort(
         key=lambda r: (not bool(r["priority_reasons"]), r["dataset_class"], r["id"])
@@ -140,14 +147,21 @@ def prepare(samples, source_hash):
     return records, classes
 
 
-def generate(catalog_dir):
+def generate(catalog_dir, *, control=False):
     root = Path(catalog_dir)
     manifest = root / "catalog.json"
     data = json.loads(manifest.read_text(encoding="utf-8"))
     samples = data["samples"]
-    require_baseline(samples)
+    if control:
+        if data.get("control_provenance", {}).get("purpose") != PURPOSE:
+            raise ValueError("control review requires candidate provenance")
+        check_rows(samples, [])
+    else:
+        if "control_provenance" in data:
+            raise ValueError("control catalog requires explicit --control review")
+        require_baseline(samples)
     source_hash = file_sha256(manifest)
-    records, classes = prepare(samples, source_hash)
+    records, classes = prepare(samples, source_hash, control=control)
     review = root / "review"
     review.mkdir(exist_ok=True)
     with (review / "REVIEW.csv").open("w", encoding="utf-8-sig", newline="") as f:
@@ -157,7 +171,8 @@ def generate(catalog_dir):
     summary = {
         "schema": 1,
         "catalog_sha256": source_hash,
-        "baseline_preserved": 100,
+        "baseline_preserved": 0 if control else 100,
+        **({"purpose": PURPOSE, "control_candidates": len(records)} if control else {}),
         "total": len(records),
         "new_specimens": sum(r["cohort"] == "new" for r in records),
         "expert_approved": 0,
@@ -169,8 +184,9 @@ def generate(catalog_dir):
         json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     (review / "REVIEW_README.txt").write_text(
-        "CELL MODEL-03: HUMAN REVIEW, NOT DIAGNOSTIC VALIDATION.\n"
-        "Open review/index.html in the extracted artifact for the offline review workbench; export the complete CSV regularly. "
+        ("CELL MODEL-07: CONTROL CANDIDATES, NOT DIAGNOSTIC VALIDATION.\n"
+         if control else "CELL MODEL-03: HUMAN REVIEW, NOT DIAGNOSTIC VALIDATION.\n")
+        +         "Open review/index.html in the extracted artifact for the offline review workbench; export the complete CSV regularly. "
         "Paths in REVIEW.csv are relative to the catalog root (one level above review/). "
         "Open the original photograph, indexed mask and segmented PNG at full resolution; "
         "class sheets are navigation aids, not substitutes for full-size review. "
@@ -180,9 +196,10 @@ def generate(catalog_dir):
         "Accept requires agree and adequate; reject/uncertain requires notes. Leave all conclusion fields empty for pending rows. "
         "All rows begin pending. Priority reasons are relative technical review cues, not abnormality or diagnostic labels. "
         "Compare distributions of upstream annotations in REVIEW_SUMMARY.json; they are not independently validated. "
-        "Keep all rows, catalog hash, paths and asset hashes unchanged. To build a separate review-filtered bundle: "
-        "python -m tools.pack_game CATALOG OUTPUT --review COMPLETED.csv. "
-        "The importer validates declarations, not reviewer credentials; no automatic expert approval.\n",
+        "Keep all rows, catalog hash, paths and asset hashes unchanged. "
+        + ("Keep this control CSV separate from training conclusions. Never package these candidates as a game or training catalog. "
+           if control else "To build a separate review-filtered bundle: python -m tools.pack_game CATALOG OUTPUT --review COMPLETED.csv. ")
+        + "The importer validates declarations, not reviewer credentials; no automatic expert approval.\n",
         encoding="utf-8",
     )
     return summary
@@ -191,7 +208,12 @@ def generate(catalog_dir):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("catalog", type=Path)
-    result = generate(p.parse_args().catalog)
-    print(
-        f"PROOF MODEL03-REVIEW {result['total']} pending; {result['new_specimens']} new; 100 preserved; 0 expert approved"
-    )
+    p.add_argument("--control", action="store_true")
+    args = p.parse_args()
+    result = generate(args.catalog, control=args.control)
+    if args.control:
+        print(f"PROOF MODEL07-REVIEW {result['total']} control candidates; all pending")
+    else:
+        print(
+            f"PROOF MODEL03-REVIEW {result['total']} pending; {result['new_specimens']} new; 100 preserved; 0 expert approved"
+        )
