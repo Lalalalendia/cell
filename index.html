@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>CELL — клетки крови</title>
     <link rel="stylesheet" href="cell.css" />
+    <link rel="stylesheet" href="ui/lesson.css" />
   </head>
   <body>
     <main>
@@ -111,6 +112,26 @@
           на сервер.
         </p>
       </div>
+      <details id="lessonHistory">
+        <summary>Мой прогресс: функции клеток</summary>
+        <p id="lessonHistoryStatus" role="status">Загрузка истории…</p>
+        <table class="lesson-history">
+          <thead>
+            <tr>
+              <th scope="col">Роль</th>
+              <th scope="col">Проверок</th>
+              <th scope="col">Верно</th>
+            </tr>
+          </thead>
+          <tbody id="lessonHistoryRows"></tbody>
+        </table>
+        <p>
+          Учитываются только проверки с двумя ответами. Повторные прохождения учитываются отдельно.
+          Результаты не измеряют медицинскую компетенцию. История распознавания находится в
+          тренажёре и не меняется здесь.
+        </p>
+        <button id="lessonHistoryClear" type="button">Очистить историю функций</button>
+      </details>
       <details id="cellInfo">
         <summary>Сведения о клетке и источники</summary>
         <p class="hint">Прототип 0.9 · функции клеток</p>

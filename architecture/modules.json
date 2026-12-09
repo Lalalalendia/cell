@@ -6,6 +6,7 @@
       "exports": [],
       "deps": [
         "cell.css",
+        "ui/lesson.css",
         "cell-loader.js",
         "app/main.js"
       ]
@@ -274,7 +275,17 @@
     "ui/lesson.js": {
       "layer": "ui",
       "exports": ["CellLesson"],
+      "deps": ["cell-loader.js", "ui/lesson-history.js"]
+    },
+    "ui/lesson-history.js": {
+      "layer": "ui",
+      "exports": ["CellLessonHistory"],
       "deps": ["cell-loader.js"]
+    },
+    "ui/lesson.css": {
+      "layer": "ui",
+      "exports": [],
+      "deps": []
     },
     "cell.css": {
       "layer": "ui",

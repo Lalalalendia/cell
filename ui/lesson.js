@@ -132,7 +132,7 @@ const CellLesson = {
     if (!state.done) return null;
     const key = state.lymph?.role || state.cellType;
     if (!Object.hasOwn(this.bank, key)) return null;
-    return { questions: this.bank[key], index: 0, answer: null, score: 0 };
+    return { key, questions: this.bank[key], index: 0, answer: null, score: 0 };
   },
   current(session) {
     return session.questions[session.index] || null;
@@ -165,7 +165,65 @@ const CellLesson = {
     app.lessonView.lessonNext.addEventListener("click", () => {
       if (app.lesson && this.next(app.lesson)) this.render(app);
     });
+    this.initHistory(app);
     this.reset(app);
+  },
+  initHistory(app) {
+    const ids = ["lessonHistoryRows", "lessonHistoryStatus", "lessonHistoryClear"];
+    for (const id of ids) app.lessonView[id] = document.getElementById(id);
+    try {
+      app.lessonStorage = globalThis.localStorage;
+    } catch {
+      app.lessonStorage = null;
+    }
+    app.lessonProgress = CellLessonHistory.open(app.lessonStorage);
+    app.lessonView.lessonHistoryClear.addEventListener("click", () => {
+      if (!window.confirm("Удалить только историю проверки функций клеток?")) return;
+      app.lessonProgress.history = CellLessonHistory.empty();
+      this.saveHistory(app);
+    });
+    this.renderHistory(app);
+  },
+  saveHistory(app) {
+    app.lessonProgress.status = CellLessonHistory.save(
+      app.lessonStorage,
+      app.lessonProgress.history,
+    );
+    this.renderHistory(app);
+  },
+  renderHistory(app) {
+    const { history, status } = app.lessonProgress;
+    const view = app.lessonView;
+    const messages = {
+      ready: "История функций сохраняется в этом браузере.",
+      saved: "История функций сохранена.",
+      invalid: "История повреждена или несовместима; начата новая.",
+      unavailable: "Сохранение недоступно. Результаты действуют до закрытия страницы.",
+      full: "Достигнут предел счётчика для роли.",
+    };
+    view.lessonHistoryStatus.dataset.state = status;
+    view.lessonHistoryStatus.textContent = messages[status];
+    view.lessonHistoryRows.replaceChildren(
+      ...Object.entries(CellLessonHistory.names).map(([role, name]) => {
+        const row = document.createElement("tr");
+        const stat = history.roles[role];
+        row.dataset.role = role;
+        for (const value of [name, stat.completed, stat.correct + " / " + 2 * stat.completed]) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        }
+        return row;
+      }),
+    );
+  },
+  recordResult(app) {
+    const { key, score } = app.lesson;
+    if (CellLessonHistory.record(app.lessonProgress.history, key, score)) this.saveHistory(app);
+    else {
+      app.lessonProgress.status = "full";
+      this.renderHistory(app);
+    }
   },
   reset(app) {
     app.lesson = null;
@@ -228,7 +286,8 @@ const CellLesson = {
       ". " +
       question[3];
     view.lessonNext.disabled = false;
+    if (app.lesson.index + 1 === app.lesson.questions.length) this.recordResult(app);
   },
 };
 if (typeof module !== "undefined" && module.exports) module.exports = CellLesson;
-else CellLoader.define([]);
+else CellLoader.define(["ui/lesson-history.js"]);

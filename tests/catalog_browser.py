@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from tests.browser_smoke import OBSERVE, evidence, check
-from tests.lesson_browser import verify_lesson
+from tests.lesson_browser import verify_history_after_reload, verify_lesson
 from tools.catalog_profile import CATALOG_COUNT, PER_CLASS
 
 
@@ -778,6 +778,9 @@ def run(bundle, output):
         verify_catalog_camera(page, output, report)
         verify_offscreen_guidance(page, output, report)
         verify_mobile_action_layout(page, output, report)
+        verify_history_after_reload(
+            page, output, ("eosinophil", "basophil", "monocyte", "b", "cd8", "nk")
+        )
         browser.close()
     check(not errors, "browser errors: " + str(errors))
     report["total_loaded"] = sum(v["loaded"] for v in report["classes"].values())
