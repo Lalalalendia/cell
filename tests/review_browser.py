@@ -22,7 +22,8 @@ def verify_reviewed_atlas(page, bundle, root):
         "импортированным заключениям"
     )
     control = page.locator('#atlasTraining option[value="control"]')
-    expect(control).to_be_disabled()
+    expect(control).to_have_attribute("disabled", "")
+    assert control.evaluate("(option) => option.disabled")
     expect(page.locator("#atlasControlNote")).to_contain_text("Контроль недоступен")
     for mode in ("photo", "sprite", "reverse"):
         verify_mode(page, mode, lookup, root, set())
