@@ -63,6 +63,14 @@ jobs:
           path: /tmp/cell-prepared/control/
           if-no-files-found: error
           retention-days: 30
+      - name: Audit visual similarity without modifying sealed cache
+        run: python -m tools.control_similarity /tmp/cell-prepared /tmp/cell-control-similarity
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cell-model06-similarity
+          path: /tmp/cell-control-similarity/
+          if-no-files-found: error
+          retention-days: 30
       - name: Prepare human review queue without modifying sealed cache
         run: |
           cp -a /tmp/cell-prepared/catalog /tmp/cell-model03-catalog
