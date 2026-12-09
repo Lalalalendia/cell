@@ -7,8 +7,12 @@ from unittest.mock import patch
 
 from tests.test_catalog import entry, fixture
 from tools.build_catalog import CLASSES, build_catalog
-from tools.build_models import build_samples
+from tools.build_models import build_samples, file_sha256
 from tools.control_catalog import prepare_control, validate_control
+from tools.pack_game import package
+from tools.pack_review import attach
+from tools.review_catalog import generate
+from tools.review_import import load_review
 
 
 class ControlCandidateTests(unittest.TestCase):
@@ -101,3 +105,36 @@ class ControlCandidateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "different source snapshots"):
             prepare_control(self.archive, self.attributes, self.root)
         self.assertFalse((self.root / "control").exists())
+
+    def test_control_workbench_is_separate_and_pending(self):
+        with patch("tools.control_catalog.CONTROL_PER_CLASS", 1):
+            prepare_control(self.archive, self.attributes, self.root)
+            source = self.root / "control"
+            digest = file_sha256(source / "catalog.json")
+            with self.assertRaisesRegex(ValueError, "explicit --control"):
+                generate(source)
+            with self.assertRaisesRegex(ValueError, "candidate provenance"):
+                generate(self.root / "catalog", control=True)
+            result = generate(source, control=True)
+            self.assertEqual(result["total"], 5)
+            self.assertEqual(result["expert_pending"], 5)
+            self.assertEqual(result["expert_approved"], 0)
+            self.assertEqual(result["baseline_preserved"], 0)
+            self.assertEqual(result["control_candidates"], 5)
+            self.assertEqual(attach(source)["count"], 5)
+            script = (source / "review/data.js").read_text(encoding="utf-8")
+            payload = json.loads(script.split(" = ", 1)[1].strip().rstrip(";"))
+            self.assertEqual(payload["catalogSha256"], digest)
+            self.assertTrue(all(row["cohort"] == "control" for row in payload["rows"]))
+            self.assertTrue((source / "review/index.html").is_file())
+            worksheet = source / "review/REVIEW.csv"
+            rows = validate_control(self.root)
+            results, _ = load_review(worksheet, rows, digest)
+            self.assertEqual(set(results.values()), {"pending"})
+            with self.assertRaises(ValueError):
+                load_review(worksheet, self.read(self.catalog)["samples"], file_sha256(self.catalog))
+            for review in (None, worksheet):
+                with self.assertRaisesRegex(ValueError, "must not be packaged as a game"):
+                    package(source, self.root / "game", review=review)
+                self.assertFalse((self.root / "game").exists())
+            self.assertEqual(file_sha256(source / "catalog.json"), digest)
