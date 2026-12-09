@@ -275,7 +275,12 @@
     "ui/lesson.js": {
       "layer": "ui",
       "exports": ["CellLesson"],
-      "deps": ["cell-loader.js", "ui/lesson-history.js"]
+      "deps": ["cell-loader.js", "ui/lesson-history.js", "ui/lesson-bank.js"]
+    },
+    "ui/lesson-bank.js": {
+      "layer": "ui",
+      "exports": ["CellLessonBank"],
+      "deps": ["cell-loader.js"]
     },
     "ui/lesson-history.js": {
       "layer": "ui",
