@@ -44,7 +44,9 @@ def verify_lesson(page, output, role):
     expect(next_button).to_be_hidden()
     expect(cells.nth(1)).to_have_text(str(completed + 1))
     expect(cells.nth(2)).to_have_text(f"{correct_total + 1} / {2 * (completed + 1)}")
-    expect(page.locator("#lessonHistoryStatus")).to_have_attribute("data-state", "saved")
+    expect(page.locator("#lessonHistoryStatus")).to_have_attribute(
+        "data-state", "saved"
+    )
     assert page.evaluate("JSON.stringify(sim.state)") == before
     print(f"PROOF LEARN02-{role.upper()} 2/2; explicit answers; score 1/2", flush=True)
 
