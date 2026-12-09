@@ -1,0 +1,52 @@
+#lesson h2 {
+  font-size: var(--heading-size);
+  margin: 4px 0 8px;
+}
+#lesson h3 {
+  font-size: 16px;
+  margin: 8px 0;
+}
+#lessonChoices {
+  display: grid;
+  gap: 6px;
+}
+#lessonChoices button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#lessonChoices .correct {
+  opacity: 1;
+  background: #264a37;
+  border-color: #8bdb9b;
+}
+#lessonChoices .wrong {
+  opacity: 1;
+  background: #522f35;
+  border-color: #ed9292;
+}
+#lessonNext:not(:disabled) {
+  background: var(--primary);
+  border-color: var(--primary-edge);
+}
+
+.lesson-history {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.lesson-history th,
+.lesson-history td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.lesson-history th:not(:first-child),
+.lesson-history td:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#lessonHistory summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
