@@ -18,11 +18,23 @@ const CellAtlasPage = {
       "atlasReviewStatus",
       "atlasFeatures",
       "atlasContrast",
+      "atlasStatsPanel",
+      "atlasHistoryPanel",
+      "atlasControlNote",
     ];
     const app = Object.fromEntries(ids.map((id) => [id, document.getElementById(id)]));
     app.generation = 0;
     try {
       app.catalog = CellTypes.catalog(globalThis.CELL_CATALOG);
+      app.pools = CellAtlasQuiz.partition(app.catalog.groups);
+      app.atlasTraining.querySelector('option[value="control"]').disabled = !app.pools.control;
+      app.atlasControlNote.textContent = app.pools.control
+        ? "Тренировка: " +
+          Object.values(app.pools.practice).flat().length +
+          " образцов; контроль: " +
+          app.pools.reserve * 5 +
+          ". Контрольные клетки могли встречаться в игре, справочнике или старой версии."
+        : "Контроль недоступен: нужно не менее 10 образцов каждого класса. Все доступны для тренировки.";
       app.catalogId =
         app.catalog.expertReview === "imported"
           ? globalThis.CELL_CATALOG.historyCatalogSha256
@@ -68,17 +80,26 @@ const CellAtlasPage = {
   },
   restart(app) {
     try {
+      if (app.atlasTraining.value === "control" && !app.pools.control)
+        app.atlasTraining.value = "balanced";
+      app.control = app.atlasTraining.value === "control";
+      if (app.control) app.atlasMode.value = "photo";
       const mode = app.atlasMode.value;
-      const selected = CellAtlasHistory.targets(
-        app.catalog.groups,
-        app.progress.history,
-        mode,
-        app.atlasTraining.value,
-        (rows) => CellAtlasQuiz.shuffle(rows, Math.random),
-      );
-      app.session = CellAtlasQuiz.create(app.catalog.groups, mode, Math.random, selected);
-      app.atlasMode.disabled = app.atlasRestart.disabled = false;
-      app.atlasTraining.disabled = app.atlasHistoryReset.disabled = false;
+      const groups = app.control ? app.pools.control : app.pools.practice;
+      const selected = app.control
+        ? null
+        : CellAtlasHistory.targets(
+            groups,
+            app.progress.history,
+            mode,
+            app.atlasTraining.value,
+            (rows) => CellAtlasQuiz.shuffle(rows, Math.random),
+          );
+      app.session = CellAtlasQuiz.create(groups, mode, Math.random, selected);
+      app.atlasMode.disabled = app.control;
+      app.atlasRestart.disabled = app.atlasTraining.disabled = false;
+      app.atlasHistoryReset.disabled = app.control;
+      app.atlasHistoryPanel.hidden = app.control;
       this.updateHistory(app);
       this.render(app);
     } catch (e) {
@@ -102,7 +123,7 @@ const CellAtlasPage = {
     const stats = CellAtlasHistory.summary(
       app.progress.history,
       app.atlasMode.value,
-      app.catalog.groups,
+      app.pools.practice,
     );
     const rows = Object.entries(stats).map(([id, stat]) => {
       const row = document.createElement("tr");
@@ -211,15 +232,25 @@ const CellAtlasPage = {
     this.clearExplanation(app);
     app.atlasNext.disabled = true;
     app.atlasImage.hidden = true;
-    const stats = this.updateStats(app);
+    const blind = app.control && !session.done;
+    app.atlasStatsPanel.hidden = blind;
+    if (blind) app.atlasStats.replaceChildren();
+    const stats = blind ? null : this.updateStats(app);
     app.atlasProgress.textContent = session.done
-      ? "Сессия завершена"
-      : "Вопрос " + (session.index + 1) + " / " + session.questions.length;
+      ? app.control
+        ? "Контроль завершён"
+        : "Сессия завершена"
+      : (app.control ? "Контроль: вопрос " : "Вопрос ") +
+        (session.index + 1) +
+        " / " +
+        session.questions.length;
     if (!q) {
       app.atlasPrompt.textContent = session.questions.length
         ? "Результат: " + stats.correct + " / " + stats.attempted
         : "Нет ошибок для повторения";
-      app.atlasFeedback.textContent = "Начните новую сессию или смените режим.";
+      app.atlasFeedback.textContent = app.control
+        ? "Контрольный результат по разметке каталога. История тренировки не изменена. Не оценка медицинской компетенции."
+        : "Начните новую сессию или смените режим.";
       return;
     }
     app.atlasFeedback.textContent = "Загрузка задания…";
@@ -239,7 +270,9 @@ const CellAtlasPage = {
       await Promise.all(loads);
       if (generation !== app.generation) return;
       for (const button of buttons) button.disabled = false;
-      app.atlasFeedback.textContent = "Выберите один вариант.";
+      app.atlasFeedback.textContent = app.control
+        ? "Выберите один вариант. Результат только после завершения."
+        : "Выберите один вариант.";
     } catch (e) {
       if (generation === app.generation)
         app.atlasFeedback.textContent =
@@ -249,6 +282,10 @@ const CellAtlasPage = {
   answer(app, id) {
     if (!CellAtlasQuiz.choose(app.session, id)) return;
     const q = CellAtlasQuiz.current(app.session);
+    if (app.control) {
+      this.controlAnswer(app);
+      return;
+    }
     CellAtlasHistory.record(app.progress.history, app.session.mode, q.target, id === q.correct);
     this.saveHistory(app);
     for (const button of app.atlasChoices.querySelectorAll("button")) {
@@ -266,11 +303,19 @@ const CellAtlasPage = {
         : "Ответ по разметке датасета: ") +
       this.name(q.target.cellType) +
       ".";
+    this.enableNext(app);
+    this.explain(app, q, id);
+    this.updateStats(app);
+  },
+  enableNext(app) {
     app.atlasNext.textContent =
       app.session.index + 1 === app.session.questions.length ? "Итог" : "Следующий вопрос";
     app.atlasNext.disabled = false;
-    this.explain(app, q, id);
-    this.updateStats(app);
+  },
+  controlAnswer(app) {
+    for (const button of app.atlasChoices.querySelectorAll("button")) button.disabled = true;
+    app.atlasFeedback.textContent = "Ответ принят.";
+    this.enableNext(app);
   },
 };
 CellLoader.define([
