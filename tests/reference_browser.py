@@ -118,6 +118,63 @@ def verify_atlas_compact(page, output):
     page.set_viewport_size({"width": 320, "height": 760})
 
 
+
+def wait_launch(page, cell, specimen, role=None):
+    page.wait_for_function(
+        "([cell,id])=>sim.state.cellType===cell && activeSpecimen===id && sprite?.naturalWidth>0",
+        arg=[cell, specimen],
+    )
+    expect(page.locator("#classSelect")).to_have_value(cell)
+    expect(page.locator("#specimenSelect")).to_have_value(specimen)
+    if role:
+        page.wait_for_function("(r)=>sim.state.lymph.role===r", arg=role)
+        expect(page.locator("#lymphRole")).to_have_value(role)
+        expect(page.locator("#lymphNote")).to_be_visible()
+
+
+def verify_launches(page, bundle, rows, output):
+    reference = (bundle / "reference.html").resolve().as_uri()
+    for cell in NAMES:
+        row = [r for r in rows if r["cellType"] == cell][1]
+        roles = ("b", "cd8", "nk") if cell == "lymphocyte" else (None,)
+        for i, role in enumerate(roles):
+            page.goto(reference)
+            page.locator("#refClass").select_option(cell)
+            page.locator("#refSpecimen").select_option(row["id"])
+            verify_pair(page, row)
+            links = page.locator("#refRoles a")
+            expect(links).to_have_count(len(roles))
+            link = links.nth(i)
+            bounds = link.bounding_box()
+            assert bounds and bounds["height"] >= 44
+            link.click()
+            wait_launch(page, cell, row["id"], role)
+    page.screenshot(path=str(output / "learn01-nk-game.png"), full_page=True)
+    print("PROOF LEARN01-LINKS 7/7 roles; exact selected specimens; offline")
+
+
+def verify_invalid_launches(page, bundle, rows):
+    game = (bundle / "index.html").resolve().as_uri()
+    first = next(r for r in rows if r["cellType"] == "neutrophil")
+    lymph = next(r for r in rows if r["cellType"] == "lymphocyte")
+    invalid = (
+        "cell=__proto__&specimen=" + first["id"],
+        "cell=monocyte&specimen=" + first["id"],
+        "cell=lymphocyte&specimen=" + lymph["id"] + "&role=unknown",
+        "cell=lymphocyte&specimen=" + lymph["id"],
+        "cell=neutrophil&specimen=../outside.png",
+        "cell=neutrophil&specimen=" + first["id"] + "&cell=monocyte",
+        "cell=neutrophil&specimen=" + first["id"] + "&role=nk",
+    )
+    for fragment in invalid:
+        page.goto(game + "#" + fragment)
+        # A hash-only navigation does not reboot the offline app.
+        page.reload()
+        wait_launch(page, "neutrophil", first["id"])
+        expect(page.locator("#catalogStatus")).to_contain_text("Некорректная ссылка")
+    print("PROOF LEARN01-INVALID 7/7 rejected; default catalog specimen only")
+
+
 def verify_source_checkout(browser, output):
     page = browser.new_page(viewport={"width": 320, "height": 760})
     page.goto((Path(__file__).resolve().parents[1] / "reference.html").as_uri())
@@ -127,6 +184,7 @@ def verify_source_checkout(browser, output):
     expect(page.locator("#refSpecimen")).to_be_disabled()
     expect(page.locator("#refImages")).to_be_hidden()
     expect(page.locator("#refFunction")).not_to_be_empty()
+    expect(page.locator("#refRoles a")).to_have_count(0)
     page.screenshot(path=str(output / "no-catalog.png"), full_page=True)
     page.close()
     print("PROOF ATLAS04-NO-CATALOG class facts usable without images", flush=True)
@@ -167,6 +225,8 @@ def run(bundle, output):
         print("PROOF UI03-NAV three sections; current page; 44px targets; 320px")
         page.locator('a[href="reference.html"]').click()
         expect(page.locator("#refStatus")).to_have_attribute("data-state", "ready")
+        verify_launches(page, bundle, rows, output)
+        verify_invalid_launches(page, bundle, rows)
         verify_source_checkout(browser, output)
         browser.close()
     assert not errors, errors
