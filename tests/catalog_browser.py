@@ -654,27 +654,25 @@ def verify_offscreen_guidance(page, output, report):
 
 
 def mobile_action_metrics(page, action):
-    page.evaluate("window.scrollTo(0, 0)")
     button = page.locator("#" + action)
     expect(button).to_be_visible()
-    bounds = button.bounding_box()
-    field = page.locator("#field").bounding_box()
-    assert bounds and field
-    assert bounds["height"] >= 44, bounds
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    result = {
-        "field_width": round(field["width"], 1),
-        "field_bottom": round(field["y"] + field["height"], 1),
-        "action_top": round(bounds["y"], 1),
-        "action_bottom": round(bounds["y"] + bounds["height"], 1),
-        "initially_visible": bounds["y"] >= 0 and bounds["y"] + bounds["height"] <= 760,
-        "page_height": page.evaluate("document.documentElement.scrollHeight"),
-    }
-    button.scroll_into_view_if_needed()
-    assert button.evaluate(
-        "(b)=>{const r=b.getBoundingClientRect();return r.top>=-1 && r.bottom<=innerHeight+1}"
-    )
     page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_function("window.scrollY === 0")
+    result = button.evaluate(
+        """(button)=>{
+          const a=button.getBoundingClientRect(), f=document.querySelector('#field').getBoundingClientRect();
+          return {field_width:f.width,field_height:f.height,field_top:f.top,field_bottom:f.bottom,
+            action_top:a.top,action_bottom:a.bottom,action_height:a.height,
+            initially_visible:a.top>=0&&a.bottom<=innerHeight,
+            page_height:document.documentElement.scrollHeight};
+        }"""
+    )
+    assert result["action_height"] >= 44, result
+    assert result["field_top"] >= 0, result
+    assert result["action_top"] >= result["field_bottom"] - 0.1, result
+    assert result["field_width"] >= page.viewport_size["width"] - 21, result
+    assert result["initially_visible"], result
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     return result
 
 
@@ -704,16 +702,19 @@ def verify_mobile_action_layout(page, output, report):
                 )
                 page.locator("#reset").click()
                 result = mobile_action_metrics(page, action)
+                ratio = 600 / 540 if mode == "close" else 540 / 960
+                assert abs(result["field_height"] - result["field_width"] * ratio) <= 1
                 result.update(width=width, role=role or cell, camera=mode)
                 results.append(result)
                 if mode == "close":
-                    name = f"ui06-{width}-{role or cell}.png"
+                    name = f"ui07-{width}-{role or cell}.png"
                     page.screenshot(path=str(output / name), full_page=False)
     assert len(results) == 28
     report["mobile_action_layout"] = results
     visible = sum(r["initially_visible"] for r in results)
+    assert visible == 28
     print(
-        f"PROOF UI06-MOBILE 28/28 reachable; {visible}/28 initially visible; see report",
+        f"PROOF UI07-MOBILE {visible}/28 initially visible; full field; no overlap",
         flush=True,
     )
 

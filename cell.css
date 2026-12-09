@@ -96,6 +96,7 @@ a {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   padding: 9px 10px;
+  margin: 8px 0 12px;
 }
 #catalogPanel label {
   display: flex;
@@ -118,9 +119,9 @@ a {
   min-height: 36px;
   padding: 4px 7px;
 }
-#catalogPanel .note {
-  grid-column: 1/-1;
-  margin: 0;
+.scenario-note {
+  margin: 4px 0 6px;
+  padding: 0 2px;
   font-size: 12px;
 }
 #hud {
@@ -274,9 +275,6 @@ details p {
   }
   header {
     margin-bottom: 8px;
-  }
-  header small {
-    font-size: 12px;
   }
   .section-nav {
     width: 100%;

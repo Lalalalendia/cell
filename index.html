@@ -10,41 +10,20 @@
     <main>
       <header>
         <h1>CELL / <span id="activeClass">Нейтрофил</span></h1>
-        <small>Прототип 0.9 · функции клеток</small>
         <nav class="section-nav" aria-label="Разделы CELL">
           <a href="index.html" aria-current="page">Игра</a>
           <a href="atlas.html">Тренажёр</a>
           <a href="reference.html">Справочник</a>
         </nav>
       </header>
-      <section id="catalogPanel" class="stat">
-        <label
-          >Тип клетки
-          <select id="classSelect" disabled>
-            <option value="neutrophil">Нейтрофил</option>
-          </select></label
-        ><label
-          >Экземпляр
-          <select id="specimenSelect" disabled>
-            <option value="">Схема / свой PNG</option>
-          </select></label
-        ><label id="lymphRolePanel" hidden
-          >Учебная роль лимфоцита
-          <select id="lymphRole">
-            <option value="b">B-клетка</option>
-            <option value="cd8">CD8⁺ T-клетка</option>
-            <option value="nk">NK-клетка</option>
-          </select></label
-        >
-        <p id="lymphNote" class="hint note" hidden>
-          Фотография размечена только как лимфоцит. Подтип по ней не установлен; выбранная роль —
-          учебная гипотеза, а не диагноз.
-        </p>
-        <p id="monoModelNote" class="hint note" hidden>
-          После дифференцировки показана схема макрофага. Выбранная фотография относится к исходному
-          моноциту.
-        </p>
-      </section>
+      <p id="lymphNote" class="hint scenario-note" hidden>
+        Фотография размечена только как лимфоцит. Подтип по ней не установлен; выбранная роль —
+        учебная гипотеза, а не диагноз.
+      </p>
+      <p id="monoModelNote" class="hint scenario-note" hidden>
+        После дифференцировки показана схема макрофага. Выбранная фотография относится к исходному
+        моноциту.
+      </p>
       <div id="hud">
         <span class="stat"
           ><span id="scoreLabel">Поглощено:</span> <strong id="score">0 / 12</strong></span
@@ -81,6 +60,26 @@
         ><button id="reset">Начать заново</button>
       </div>
       <p id="status" role="status">Приблизьтесь к бактерии и нажмите «Фагоцитоз».</p>
+      <section id="catalogPanel" class="stat" aria-label="Выбор клетки и модели">
+        <label
+          >Тип клетки
+          <select id="classSelect" disabled>
+            <option value="neutrophil">Нейтрофил</option>
+          </select></label
+        ><label
+          >Экземпляр
+          <select id="specimenSelect" disabled>
+            <option value="">Схема / свой PNG</option>
+          </select></label
+        ><label id="lymphRolePanel" hidden
+          >Учебная роль лимфоцита
+          <select id="lymphRole">
+            <option value="b">B-клетка</option>
+            <option value="cd8">CD8⁺ T-клетка</option>
+            <option value="nk">NK-клетка</option>
+          </select></label
+        >
+      </section>
       <p class="hint" id="movementHelp">
         WASD / стрелки — движение. Если выбрано поле ввода или кнопка, нажмите на игровое поле для
         управления с клавиатуры. На телефоне или ПК можно нажать на поле, чтобы задать направление.
@@ -101,6 +100,7 @@
       </div>
       <details id="cellInfo">
         <summary>Сведения о клетке и источники</summary>
+        <p class="hint">Прототип 0.9 · функции клеток</p>
         <p id="catalogStatus" class="hint">Каталог не подключён. Доступен исходный сценарий.</p>
         <p id="classFacts"></p>
         <p class="hint">
