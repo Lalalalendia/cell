@@ -60,6 +60,7 @@ class CiPolicyTests(unittest.TestCase):
             "tools/build_catalog.py",
             "tools/ci_models.py",
             "tools/catalog_profile.py",
+            "tools/control_catalog.py",
             "pillow11.3.0",
             "2a1730ce3a772e34bd1089b1aec44597e75b94ab0d26fbe697cb1189a9155090",
             "5061872d1eaef209231895aac66a1af2a201019755ce9d64d9bcb80408f128cd",

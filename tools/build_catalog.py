@@ -375,7 +375,7 @@ def write_catalog(archive, attributes, output, samples, rejected, available):
     return report
 
 
-def build_catalog(archive, attributes, output, per_class=20):
+def build_catalog(archive, attributes, output, per_class=20, *, excluded=()):
     if not 1 <= per_class <= 100:
         raise ValueError("per_class must be 1..100")
     output = Path(output)
@@ -385,7 +385,8 @@ def build_catalog(archive, attributes, output, per_class=20):
     with open(attributes, encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     samples, rejected = [], []
-    seen_ids, seen_photos = set(), set()
+    seen_ids = {row["id"] for row in excluded}
+    seen_photos = {row["photo_sha256"] for row in excluded}
     available = Counter(r["label"].strip().lower() for r in rows)
     with tarfile.open(archive, "r:*") as tar:
         members = archive_members(tar)
