@@ -26,7 +26,9 @@ class SimilarityTests(unittest.TestCase):
         value = gradient_hash(image)
         self.assertLess(value, 1 << 128)
         self.assertEqual(value, gradient_hash(image.convert("RGB")))
-        self.assertNotEqual(value, gradient_hash(image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)))
+        self.assertNotEqual(
+            value, gradient_hash(image.transpose(Image.Transpose.FLIP_LEFT_RIGHT))
+        )
 
     def test_flag_boundary_and_exact_decoded_pixels(self):
         a = row("a")
@@ -72,7 +74,9 @@ class SimilarityTests(unittest.TestCase):
                     "photo": photo,
                     "sprite": "sprite.png",
                     "photo_sha256": sha256((root / photo).read_bytes()).hexdigest(),
-                    "sprite_sha256": sha256((root / "sprite.png").read_bytes()).hexdigest(),
+                    "sprite_sha256": sha256(
+                        (root / "sprite.png").read_bytes()
+                    ).hexdigest(),
                 }
 
             a = fingerprint(root, spec("a"), "game")
