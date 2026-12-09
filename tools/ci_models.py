@@ -7,6 +7,7 @@ from pathlib import Path
 
 from tools.build_models import file_sha256
 from tools.catalog_profile import CATALOG_COUNT, PER_CLASS, require_baseline
+from tools.control_catalog import CONTROL_PER_CLASS, validate_control
 
 SOURCE = {
     "archive": "2a1730ce3a772e34bd1089b1aec44597e75b94ab0d26fbe697cb1189a9155090",
@@ -56,6 +57,7 @@ def validate_prepared(root):
         raise ValueError("cached quality report mismatch")
     verify_samples(root / "sample", sample["samples"])
     verify_samples(root / "catalog", catalog["samples"])
+    verify_samples(root / "control", validate_control(root))
 
 
 def inventory(root):
@@ -93,7 +95,8 @@ def main():
     args = parser.parse_args()
     count = (seal if args.mode == "seal" else verify)(args.root)
     print(
-        f"PROOF CI01-CACHE {args.mode}: {count} files verified; 3 + {CATALOG_COUNT} specimens"
+        f"PROOF CI01-CACHE {args.mode}: {count} files verified; "
+        f"3 + {CATALOG_COUNT} + {CONTROL_PER_CLASS * len(CLASSES)} specimens"
     )
 
 
