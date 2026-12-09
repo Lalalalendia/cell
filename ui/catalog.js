@@ -134,9 +134,7 @@ const CellCatalogUI = {
       id = params.get("specimen"),
       role = params.get("role");
     const validRole =
-      type === "lymphocyte"
-        ? Object.hasOwn(CellTypes.LYMPH_ROLES, role)
-        : !params.has("role");
+      type === "lymphocyte" ? Object.hasOwn(CellTypes.LYMPH_ROLES, role) : !params.has("role");
     const count = type === "lymphocyte" ? 3 : 2;
     if (
       Object.hasOwn(groups, type) &&
@@ -150,7 +148,8 @@ const CellCatalogUI = {
   },
   init(app) {
     if (!globalThis.CELL_CATALOG) {
-      if (location.hash) app.spriteStatus.textContent = "Для ссылки на сценарий нужна полная сборка.";
+      if (location.hash)
+        app.spriteStatus.textContent = "Для ссылки на сценарий нужна полная сборка.";
       return;
     }
     const { classSelect, specimenSelect, catalogStatus } = app;
