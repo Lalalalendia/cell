@@ -74,7 +74,7 @@ def setting(page, selector):
     return page.locator(selector)
 
 
-def verify_mode(page, mode, lookup, output):
+def verify_mode(page, mode, lookup, output, reserve):
     setting(page, "#atlasMode").select_option(mode)
     setting(page, "#atlasRestart").click()
     page.locator("#atlasSettings summary").click()
@@ -87,7 +87,13 @@ def verify_mode(page, mode, lookup, output):
         expect(page.locator("#atlasFeatures")).to_be_empty()
         expect(page.locator("#atlasContrast")).to_be_empty()
         correct, identifier, cell = question_answer(page, mode, lookup)
-        assert identifier not in seen
+        assert identifier not in seen and identifier not in reserve
+        if mode == "reverse":
+            images = page.locator("#atlasChoices img")
+            assert all(
+                lookup[img.get_attribute("src")]["id"] not in reserve
+                for img in images.all()
+            )
         seen.add(identifier)
         stats[cell][0] += 1
         if i == 0:
@@ -278,6 +284,74 @@ def verify_catalog_upgrade(browser, bundle, rows):
     )
 
 
+def reserve_ids(rows):
+    by_class = {
+        cell: [r["id"] for r in rows if r["cellType"] == cell] for cell in NAMES
+    }
+    return {identifier for group in by_class.values() for identifier in group[-6:]}
+
+
+def verify_control(page, lookup, rows, output):
+    reserve = reserve_ids(rows)
+    assert len(reserve) == 30
+    page.reload()
+    expect(page.locator("#atlasTraining")).to_be_enabled()
+    before = page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")
+    setting(page, "#atlasTraining").select_option("control")
+    page.locator("#atlasSettings summary").click()
+    expect(page.locator("#atlasMode")).to_be_disabled()
+    expect(page.locator("#atlasHistoryPanel")).to_be_hidden()
+    seen = set()
+    counts = {cell: 0 for cell in NAMES}
+    for i in range(10):
+        expect(page.locator("#atlasProgress")).to_have_text(
+            f"Контроль: вопрос {i + 1} / 10"
+        )
+        expect(page.locator("#atlasStatsPanel")).to_be_hidden()
+        expect(page.locator("#atlasStats")).to_be_empty()
+        correct, identifier, cell = question_answer(page, "photo", lookup)
+        assert identifier in reserve and identifier not in seen
+        seen.add(identifier)
+        counts[cell] += 1
+        buttons = page.locator("#atlasChoices button")
+        choice = (
+            correct
+            if i
+            else next(
+                b
+                for b in buttons.all()
+                if b.get_attribute("data-choice")
+                != correct.get_attribute("data-choice")
+            )
+        )
+        choice.click()
+        expect(page.locator("#atlasFeedback")).to_have_text("Ответ принят.")
+        expect(page.locator("#atlasExplanation")).to_be_hidden()
+        expect(
+            page.locator("#atlasChoices .correct, #atlasChoices .wrong")
+        ).to_have_count(0)
+        expect(page.locator("#atlasChoices button:disabled")).to_have_count(5)
+        if i == 0:
+            page.screenshot(
+                path=str(output / "learn05-control-blind.png"), full_page=True
+            )
+        page.locator("#atlasNext").click()
+    assert all(n == 2 for n in counts.values())
+    expect(page.locator("#atlasPrompt")).to_have_text("Результат: 9 / 10")
+    expect(page.locator("#atlasStatsPanel")).to_be_visible()
+    assert (
+        page.evaluate("JSON.stringify(Object.entries(localStorage).sort())") == before
+    )
+    page.screenshot(path=str(output / "learn05-control-result.png"), full_page=True)
+    setting(page, "#atlasTraining").select_option("balanced")
+    expect(page.locator("#atlasMode")).to_be_enabled()
+    expect(page.locator("#atlasHistoryPanel")).to_be_visible()
+    print(
+        "PROOF LEARN05-CONTROL 10/10 reserve only; no interim answers or history writes",
+        flush=True,
+    )
+
+
 def run(bundle, output):
     output.mkdir(parents=True, exist_ok=True)
     rows = read_catalog(bundle)
@@ -293,7 +367,7 @@ def run(bundle, output):
         page.goto((bundle / "atlas.html").resolve().as_uri())
         expect(page.locator("#atlasMode")).to_be_enabled()
         report = {
-            mode: verify_mode(page, mode, lookup, output)
+            mode: verify_mode(page, mode, lookup, output, reserve_ids(rows))
             for mode in ("photo", "sprite", "reverse")
         }
         setting(page, "#atlasRestart").click()
@@ -318,6 +392,7 @@ def run(bundle, output):
         report["weak_training"] = verify_weak_training(page, lookup, weak, output)
         verify_blocked_storage(browser, bundle, lookup, output)
         verify_catalog_upgrade(browser, bundle, rows)
+        verify_control(page, lookup, rows, output)
         browser.close()
     assert not errors, errors
     (output / "report.json").write_text(

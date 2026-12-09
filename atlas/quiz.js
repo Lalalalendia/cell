@@ -48,8 +48,7 @@ const CellAtlasQuiz = {
       correct: target.id,
     };
   },
-  create(groups, mode, random = Math.random, selected = null) {
-    if (!this.modes.includes(mode)) throw Error("Unknown quiz mode");
+  validateGroups(groups) {
     const classes = Object.keys(groups);
     if (
       classes.length !== 5 ||
@@ -65,6 +64,24 @@ const CellAtlasQuiz = {
       new Set(all.map((s) => s.photoSha256)).size !== all.length
     )
       throw Error("Duplicate quiz specimens");
+    return { classes, all };
+  },
+  partition(groups) {
+    const { classes } = this.validateGroups(groups);
+    const smallest = Math.min(...classes.map((id) => groups[id].length));
+    const reserve = smallest >= 10 ? Math.floor(smallest / 5) : 0;
+    const practice = {};
+    const control = {};
+    for (const id of classes) {
+      const rows = groups[id];
+      practice[id] = rows.slice(0, rows.length - reserve);
+      control[id] = rows.slice(rows.length - reserve);
+    }
+    return { practice, control: reserve ? control : null, reserve };
+  },
+  create(groups, mode, random = Math.random, selected = null) {
+    if (!this.modes.includes(mode)) throw Error("Unknown quiz mode");
+    const { classes, all } = this.validateGroups(groups);
     const n = Math.min(2, ...classes.map((id) => groups[id].length));
     const targets = this.selectTargets(groups, all, n, selected, random);
     return {

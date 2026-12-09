@@ -2,12 +2,12 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const q = require("../atlas/quiz.js");
 const t = require("../cell-types.js");
-function groups() {
+function groups(size = 3) {
   return Object.fromEntries(
     Object.keys(t.CLASSES).map((id, i) => [
       id,
-      Array.from({ length: 3 }, (_, j) => {
-        const hash = String(i * 3 + j + 1).padStart(64, "0");
+      Array.from({ length: size }, (_, j) => {
+        const hash = String(i * size + j + 1).padStart(64, "0");
         return {
           id: id + j,
           cellType: id,
@@ -87,4 +87,41 @@ test("bad mode, path, budget or repeated photograph fails closed", () => {
     mutate(g);
     assert.throws(() => q.create(g, "photo"));
   }
+});
+
+test("balanced reserve is disjoint and never changes the original catalog", () => {
+  const g = groups(30);
+  const original = JSON.stringify(g);
+  const pools = q.partition(g);
+  assert.equal(pools.reserve, 6);
+  for (const id of Object.keys(g)) {
+    assert.equal(pools.practice[id].length, 24);
+    assert.equal(pools.control[id].length, 6);
+    assert.deepEqual([...pools.practice[id], ...pools.control[id]], g[id]);
+  }
+  const reserve = new Set(Object.values(pools.control).flat());
+  for (const mode of q.modes) {
+    const session = q.create(pools.practice, mode, rng());
+    for (const question of session.questions) {
+      assert.ok(!reserve.has(question.target));
+      for (const choice of question.choices) assert.ok(!reserve.has(choice.row));
+    }
+  }
+  const control = q.create(pools.control, "photo", rng());
+  assert.equal(control.questions.length, 10);
+  assert.ok(control.questions.every((question) => reserve.has(question.target)));
+  assert.equal(JSON.stringify(g), original);
+});
+
+test("small reviewed catalogs keep all training rows and cross-pool duplicates fail closed", () => {
+  for (const size of [1, 2, 9]) {
+    const g = groups(size);
+    const pools = q.partition(g);
+    assert.equal(pools.reserve, 0);
+    assert.equal(pools.control, null);
+    assert.deepEqual(pools.practice, g);
+  }
+  const g = groups(30);
+  g.neutrophil[29] = { ...g.neutrophil[0], id: "duplicate" };
+  assert.throws(() => q.partition(g));
 });
