@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright, expect
-from tests.lesson_browser import verify_lesson
+from tests.lesson_browser import verify_history_after_reload, verify_lesson
 
 ROOT = Path(__file__).resolve().parents[1]
 OBSERVE = """
@@ -348,6 +348,7 @@ def run(models, output):
         verify_motion(page, output, samples, models, report)
         verify_import_failures(page, samples, models, report)
         verify_phagocytosis(page, output, report)
+        verify_history_after_reload(page, output, ("neutrophil",))
         context.close()
 
         mobile = browser.new_context(
