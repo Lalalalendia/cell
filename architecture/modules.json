@@ -328,6 +328,11 @@
       ],
       "deps": []
     },
+    "atlas/pilot.js": {
+      "layer": "atlas",
+      "exports": ["CellAtlasPilot"],
+      "deps": ["cell-loader.js", "atlas/quiz.js"]
+    },
     "atlas/page.js": {
       "layer": "atlas",
       "exports": [
@@ -338,6 +343,7 @@
         "cell-types.js",
         "cell-catalog-data.js",
         "atlas/quiz.js",
+        "atlas/pilot.js",
         "atlas/history.js",
         "atlas/morphology.js"
       ]
