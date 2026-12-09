@@ -384,6 +384,11 @@
         "atlas/morphology.js"
       ]
     },
+    "tools/control_similarity.py": {
+      "layer": "tool",
+      "exports": [],
+      "deps": []
+    },
     "tools/control_catalog.py": {
       "layer": "tool",
       "exports": [],
