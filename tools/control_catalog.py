@@ -47,7 +47,9 @@ def check_rows(rows, excluded):
         raise ValueError("control candidate class balance mismatch")
     for key in ("id", "photo_sha256"):
         values = {row[key] for row in rows}
-        if len(values) != len(rows) or values.intersection(row[key] for row in excluded):
+        if len(values) != len(rows) or values.intersection(
+            row[key] for row in excluded
+        ):
             raise ValueError("control candidate overlap or duplicate: " + key)
     if any(
         row["qa"]["expert_review"] != "pending"
@@ -115,7 +117,9 @@ def main():
     parser.add_argument("root")
     args = parser.parse_args()
     count = prepare_control(args.archive, args.attributes, args.root)
-    print(f"PROOF MODEL05-CANDIDATES {count}; separate same-source candidates; expert pending")
+    print(
+        f"PROOF MODEL05-CANDIDATES {count}; separate same-source candidates; expert pending"
+    )
 
 
 if __name__ == "__main__":
