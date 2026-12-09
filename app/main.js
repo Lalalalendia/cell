@@ -42,8 +42,9 @@ const CellApp = {
     app.reset = (type, role) => this.reset(app, type, role);
     this.observe(app);
     CellInput.bind(app);
+    CellSessionUI.bind(app);
     CellCatalogUI.bind(app);
-    CellHud.refresh(app);
+    CellSessionUI.refresh(app);
     CellCatalogUI.init(app);
     requestAnimationFrame((now) => this.frame(app, now));
   },
@@ -65,7 +66,7 @@ const CellApp = {
     app.pulse = false;
     app.auto.setAttribute("aria-pressed", "false");
     app.auto.textContent = "Хемотаксис: выкл.";
-    CellHud.refresh(app);
+    CellSessionUI.refresh(app);
   },
   frame(app, now) {
     const dt = app.last === null ? 0 : Math.min((now - app.last) / 1000, 0.05);
@@ -75,7 +76,7 @@ const CellApp = {
       profile = app.profile();
     app.sim.step(dt, CellInput.read(app, profile));
     if (dt > 0) app.pulse = false;
-    CellHud.update(app, profile, prior, priorHealth);
+    CellSessionUI.update(app, profile, prior, priorHealth);
     CellScene.draw(app, now / 1000, profile);
     requestAnimationFrame((t) => this.frame(app, t));
   },
@@ -87,5 +88,5 @@ CellLoader.define([
   "render/scene.js",
   "ui/catalog.js",
   "ui/input.js",
-  "ui/hud.js",
+  "ui/session.js",
 ]);

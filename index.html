@@ -60,6 +60,19 @@
         ><button id="reset">Начать заново</button>
       </div>
       <p id="status" role="status">Приблизьтесь к бактерии и нажмите «Фагоцитоз».</p>
+      <section id="lesson" class="stat" aria-labelledby="lessonHeading" hidden>
+        <h2 id="lessonHeading">Проверьте понимание функций клетки</h2>
+        <p id="lessonProgress" class="hint" aria-live="polite"></p>
+        <h3 id="lessonPrompt"></h3>
+        <div id="lessonChoices" role="group" aria-label="Варианты ответа"></div>
+        <p id="lessonFeedback" role="status"></p>
+        <button id="lessonNext" type="button" disabled>Следующий вопрос</button>
+        <p class="hint">
+          Вопросы проверяют содержание учебной модели. Можно вернуться в
+          <a href="./atlas.html">тренажёр распознавания</a> или
+          <a href="./reference.html">справочник</a>.
+        </p>
+      </section>
       <section id="catalogPanel" class="stat" aria-label="Выбор клетки и модели">
         <label
           >Тип клетки
