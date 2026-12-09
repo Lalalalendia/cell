@@ -82,6 +82,17 @@ jobs:
           path: /tmp/cell-model03-catalog/
           if-no-files-found: error
           retention-days: 30
+      - name: Prepare separate human review queue for control candidates
+        run: |
+          cp -a /tmp/cell-prepared/control /tmp/cell-model07-control-review
+          python -m tools.review_catalog /tmp/cell-model07-control-review --control
+          python -m tools.pack_review /tmp/cell-model07-control-review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cell-model07-control-review
+          path: /tmp/cell-model07-control-review/
+          if-no-files-found: error
+          retention-days: 30
       - name: Package offline game and check data budgets
         run: python -m tools.pack_game /tmp/cell-prepared/catalog /tmp/cell-game | tee /tmp/cell-data-budgets.json
       - uses: actions/upload-artifact@v4
@@ -117,7 +128,7 @@ jobs:
           python -m tests.atlas_browser /tmp/cell-game /tmp/cell-atlas-evidence
           python -m tests.reference_browser /tmp/cell-game /tmp/cell-atlas-evidence/reference
           python -m tests.review_browser
-          python -m tests.workbench_browser /tmp/cell-model03-catalog /tmp/cell-atlas-evidence/review
+          python -m tests.workbench_browser /tmp/cell-model03-catalog /tmp/cell-atlas-evidence/review --control /tmp/cell-model07-control-review
       - uses: actions/upload-artifact@v4
         if: always()
         with:

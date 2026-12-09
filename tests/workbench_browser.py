@@ -43,8 +43,14 @@ def verify_layout(page, output):
     page.set_viewport_size({"width": 320, "height": 760})
 
 
-def read_only(browser, source, output):
+def read_only(browser, source, output, *, control=False, other=None):
     rows = template(source)
+    total, per_class = (50, 10) if control else (150, 30)
+    assert len(rows) == total
+    assert all(r["expert_status"] == "pending" for r in rows)
+    if control:
+        assert all(r["cohort"] == "control" for r in rows)
+    output.mkdir(parents=True, exist_ok=True)
     page = browser.new_page(viewport={"width": 1280, "height": 900})
     errors, network = [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -56,10 +62,14 @@ def read_only(browser, source, output):
     )
     page.goto((source / "review/index.html").resolve().as_uri())
     ready(page)
-    expect(page.locator("#reviewCounts")).to_contain_text("ожидают 150 · приняты 0")
+    expect(page.locator("#reviewCounts")).to_contain_text(
+        f"ожидают {total} · приняты 0"
+    )
+    if control:
+        expect(page.locator("#reviewScope")).to_have_attribute("data-scope", "control")
     for cell in sorted({r["dataset_class"] for r in rows}):
         page.locator("#reviewClass").select_option(cell)
-        expect(page.locator("#reviewSpecimen option")).to_have_count(30)
+        expect(page.locator("#reviewSpecimen option")).to_have_count(per_class)
         ready(page)
         row = next(
             r for r in rows if r["id"] == page.locator("#reviewSpecimen").input_value()
@@ -82,15 +92,29 @@ def read_only(browser, source, output):
         ["../" + r["mask"] for r in rows]
         + ["masks/" + r["mask_sha256"] + ".png" for r in rows],
     )
-    assert count == 300
+    assert count == 2 * total
     page.screenshot(path=str(output / "review-desktop.png"), full_page=True)
     verify_layout(page, output)
     page.screenshot(path=str(output / "review-mobile.png"), full_page=True)
-    expect(page.locator("#reviewCounts")).to_contain_text("ожидают 150 · приняты 0")
+    expect(page.locator("#reviewCounts")).to_contain_text(
+        f"ожидают {total} · приняты 0"
+    )
+    if other is not None:
+        before = page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")
+        confirm_import(page, other / "review/REVIEW.csv")
+        expect(page.locator("#reviewMessage")).to_contain_text("Импорт отклонён")
+        expect(page.locator("#reviewCounts")).to_contain_text(
+            f"ожидают {total} · приняты 0"
+        )
+        assert (
+            page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")
+            == before
+        )
     page.close()
     assert not errors and not network, (errors, network)
+    marker = "MODEL07-REAL" if control else "ATLAS05-REAL"
     print(
-        "PROOF ATLAS05-REAL 150/150 source masks + 150/150 previews decoded; 5 classes; 320px; all pending; offline",
+        f"PROOF {marker} {total}/{total} source masks + {total}/{total} previews decoded; 5 classes; 320px; all pending; offline",
         flush=True,
     )
 
@@ -196,11 +220,17 @@ def verify_import(browser, source, exported, root):
     )
 
 
-def run(source, output):
+def run(source, output, control=None):
     output.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True)
-        read_only(browser, source, output)
+        read_only(browser, source, output, other=control)
+        if control is not None:
+            read_only(browser, control, output / "control", control=True, other=source)
+            print(
+                "PROOF MODEL07-CSV cross-catalog import rejected in both directions",
+                flush=True,
+            )
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             fixture_source, exported = synthetic_roundtrip(browser, root)
@@ -212,5 +242,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("catalog", type=Path)
     p.add_argument("output", type=Path)
+    p.add_argument("--control", type=Path)
     a = p.parse_args()
-    run(a.catalog, a.output)
+    run(a.catalog, a.output, a.control)

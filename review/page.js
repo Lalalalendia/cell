@@ -2,6 +2,7 @@ const CellReviewPage = {
   start() {
     const ids = [
       "reviewCounts",
+      "reviewScope",
       "reviewCatalog",
       "reviewStorage",
       "reviewClass",
@@ -31,6 +32,12 @@ const CellReviewPage = {
     try {
       app.state = CellReviewRecords.create(globalThis.CELL_REVIEW_DATA);
       app.key = "cell.review.v1:" + app.state.sourceHash;
+      if ([...app.state.base.values()].every((row) => row.cohort === "control")) {
+        document.title = "CELL — проверка контрольных кандидатов";
+        app.reviewScope.textContent =
+          "Контрольные кандидаты. Отдельно от игры. Проверка человеком, не диагностика. Метрики не являются заключением.";
+        app.reviewScope.dataset.scope = "control";
+      }
       app.generation = 0;
       app.dirty = false;
       app.loaded = false;
@@ -43,7 +50,7 @@ const CellReviewPage = {
       this.queue(app);
     } catch (e) {
       app.reviewCounts.textContent =
-        "Каталог проверки недоступен. Распакуйте полный архив MODEL-03.";
+        "Каталог проверки недоступен. Распакуйте полный архив кабинета.";
       app.reviewMessage.textContent = e.message;
     }
   },

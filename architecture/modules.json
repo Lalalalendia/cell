@@ -404,7 +404,7 @@
       "exports": [],
       "deps": [
         "tools/build_models.py",
-        "tools/catalog_profile.py"
+        "tools/catalog_profile.py", "tools/control_catalog.py"
       ]
     },
     "tools/review_import.py": {

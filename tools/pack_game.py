@@ -251,6 +251,8 @@ def package(catalog_dir, output, root=ROOT, review=None):
     if output.exists() and any(output.iterdir()):
         raise ValueError("output must be empty")
     data = json.loads((source / "catalog.json").read_text(encoding="utf-8"))
+    if "control_provenance" in data:
+        raise ValueError("control candidates must not be packaged as a game")
     records, counts = collect_records(source, data)
     receipt = None
     if review is not None:
