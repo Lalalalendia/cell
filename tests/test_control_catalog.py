@@ -132,9 +132,15 @@ class ControlCandidateTests(unittest.TestCase):
             results, _ = load_review(worksheet, rows, digest)
             self.assertEqual(set(results.values()), {"pending"})
             with self.assertRaises(ValueError):
-                load_review(worksheet, self.read(self.catalog)["samples"], file_sha256(self.catalog))
+                load_review(
+                    worksheet,
+                    self.read(self.catalog)["samples"],
+                    file_sha256(self.catalog),
+                )
             for review in (None, worksheet):
-                with self.assertRaisesRegex(ValueError, "must not be packaged as a game"):
+                with self.assertRaisesRegex(
+                    ValueError, "must not be packaged as a game"
+                ):
                     package(source, self.root / "game", review=review)
                 self.assertFalse((self.root / "game").exists())
             self.assertEqual(file_sha256(source / "catalog.json"), digest)
