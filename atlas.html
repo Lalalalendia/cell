@@ -40,11 +40,17 @@
               <option value="review">Повторение ошибок</option>
               <option value="weak">Акцент на слабом классе</option>
               <option value="control" disabled>Контрольная выборка (фото)</option>
+              <option value="pilot" disabled>Пилот: до → обучение → после</option>
             </select></label
           >
           <button id="atlasRestart" type="button" disabled>Новая сессия</button>
         </div>
         <p id="atlasControlNote" class="hint">Разделение выборки…</p>
+        <p class="hint">
+          Пилот: 10 + 10 + 10 фотографий, без повторов внутри прохождения. Пояснения только во время
+          обучения, сравнение в конце. Нужен резерв не менее 4 на класс. Смена режима, новая сессия
+          или закрытие страницы сбрасывают пилот; его ответы не пишутся в историю тренировки.
+        </p>
       </details>
       <section class="stat atlas-task">
         <p id="atlasProgress" aria-live="polite">Загрузка каталога…</p>

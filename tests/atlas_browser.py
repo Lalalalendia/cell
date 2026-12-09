@@ -352,6 +352,62 @@ def verify_control(page, lookup, rows, output):
     )
 
 
+
+def verify_pilot_phase(page, lookup, reserve, seen, phase, score, output):
+    counts = dict.fromkeys(NAMES, 0)
+    for i in range(10):
+        expect(page.locator("#atlasProgress")).to_have_text(f"{phase}: вопрос {i + 1} / 10")
+        expect(page.locator("#atlasStatsPanel")).to_be_hidden()
+        expect(page.locator("#atlasHistoryPanel")).to_be_hidden()
+        expect(page.locator("#atlasNext")).to_be_disabled()
+        correct, identifier, cell = question_answer(page, "photo", lookup)
+        assert identifier not in seen
+        assert (identifier in reserve) == (phase != "Обучение")
+        seen.add(identifier)
+        counts[cell] += 1
+        wrong = i >= score
+        buttons = page.locator("#atlasChoices button")
+        choice = correct if not wrong else next(
+            b for b in buttons.all() if b.get_attribute("data-choice") != correct.get_attribute("data-choice")
+        )
+        choice.click()
+        if phase == "Обучение":
+            verify_explanation(page, cell, wrong)
+        else:
+            expect(page.locator("#atlasFeedback")).to_have_text("Ответ принят.")
+            expect(page.locator("#atlasExplanation")).to_be_hidden()
+            expect(page.locator("#atlasChoices .correct, #atlasChoices .wrong")).to_have_count(0)
+        if i == 0:
+            page.screenshot(path=str(output / ("learn06-" + phase + ".png")), full_page=True)
+        page.locator("#atlasNext").click()
+    assert all(n == 2 for n in counts.values())
+
+
+def verify_pilot(page, lookup, rows, output):
+    page.reload()
+    expect(page.locator("#atlasTraining")).to_be_enabled()
+    before = page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")
+    reserve, seen = reserve_ids(rows), set()
+    setting(page, "#atlasTraining").select_option("pilot")
+    page.locator("#atlasSettings summary").click()
+    expect(page.locator("#atlasMode")).to_be_disabled()
+    for phase, score in (("До обучения", 4), ("Обучение", 6), ("После обучения", 8)):
+        verify_pilot_phase(page, lookup, reserve, seen, phase, score, output)
+    assert len(seen) == 30
+    expect(page.locator("#atlasProgress")).to_have_text("Пилот завершён")
+    expect(page.locator("#atlasPrompt")).to_have_text("До: 4 / 10 · После: 8 / 10")
+    expect(page.locator("#atlasFeedback")).to_contain_text("Изменение: +40 п.п.")
+    expect(page.locator("#atlasStatsPanel")).to_be_hidden()
+    assert page.evaluate("JSON.stringify(Object.entries(localStorage).sort())") == before
+    page.screenshot(path=str(output / "learn06-result.png"), full_page=True)
+    setting(page, "#atlasRestart").click()
+    expect(page.locator("#atlasProgress")).to_have_text("До обучения: вопрос 1 / 10")
+    setting(page, "#atlasTraining").select_option("balanced")
+    expect(page.locator("#atlasMode")).to_be_enabled()
+    expect(page.locator("#atlasHistoryPanel")).to_be_visible()
+    print("PROOF LEARN06-PILOT 30/30 disjoint; 4/10 -> 8/10; +40 pp synthetic answers; no history writes", flush=True)
+
+
 def run(bundle, output):
     output.mkdir(parents=True, exist_ok=True)
     rows = read_catalog(bundle)
@@ -393,6 +449,7 @@ def run(bundle, output):
         verify_blocked_storage(browser, bundle, lookup, output)
         verify_catalog_upgrade(browser, bundle, rows)
         verify_control(page, lookup, rows, output)
+        verify_pilot(page, lookup, rows, output)
         browser.close()
     assert not errors, errors
     (output / "report.json").write_text(

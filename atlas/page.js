@@ -28,6 +28,7 @@ const CellAtlasPage = {
       app.catalog = CellTypes.catalog(globalThis.CELL_CATALOG);
       app.pools = CellAtlasQuiz.partition(app.catalog.groups);
       app.atlasTraining.querySelector('option[value="control"]').disabled = !app.pools.control;
+      app.atlasTraining.querySelector('option[value="pilot"]').disabled = !CellAtlasPilot.available(app.pools);
       app.atlasControlNote.textContent = app.pools.control
         ? "Тренировка: " +
           Object.values(app.pools.practice).flat().length +
@@ -57,7 +58,9 @@ const CellAtlasPage = {
       app.atlasMode.addEventListener("change", () => this.restart(app));
       app.atlasRestart.addEventListener("click", () => this.restart(app));
       app.atlasNext.addEventListener("click", () => {
-        if (CellAtlasQuiz.next(app.session)) this.render(app);
+        if (!CellAtlasQuiz.next(app.session)) return;
+        if (app.pilot && CellAtlasPilot.advance(app.pilot)) this.pilotPhase(app);
+        this.render(app);
       });
       this.restart(app);
     } catch (e) {
@@ -82,7 +85,16 @@ const CellAtlasPage = {
     try {
       if (app.atlasTraining.value === "control" && !app.pools.control)
         app.atlasTraining.value = "balanced";
+      if (app.atlasTraining.value === "pilot" && !CellAtlasPilot.available(app.pools))
+        app.atlasTraining.value = "balanced";
+      app.pilot = app.atlasTraining.value === "pilot" ? CellAtlasPilot.create(app.pools) : null;
       app.control = app.atlasTraining.value === "control";
+      if (app.pilot) {
+        this.pilotPhase(app);
+        app.atlasRestart.disabled = app.atlasTraining.disabled = false;
+        this.render(app);
+        return;
+      }
       if (app.control) app.atlasMode.value = "photo";
       const mode = app.atlasMode.value;
       const groups = app.control ? app.pools.control : app.pools.practice;
@@ -105,6 +117,23 @@ const CellAtlasPage = {
     } catch (e) {
       this.unavailable(app, "Каталог фотографий недоступен или повреждён.");
     }
+  },
+  pilotPhase(app) {
+    app.session = CellAtlasPilot.current(app.pilot);
+    app.control = app.pilot.phase !== 1;
+    app.atlasMode.value = "photo";
+    app.atlasMode.disabled = app.atlasHistoryReset.disabled = true;
+    app.atlasHistoryPanel.hidden = true;
+  },
+  pilotResult(app) {
+    const result = CellAtlasPilot.result(app.pilot);
+    app.atlasProgress.textContent = "Пилот завершён";
+    app.atlasPrompt.textContent = "До: " + result.before + " / 10 · После: " + result.after + " / 10";
+    const delta = (result.delta > 0 ? "+" : "") + result.delta;
+    app.atlasFeedback.textContent =
+      "Изменение: " + delta + " п.п. Разные фотографии могут отличаться по сложности. " +
+      "Это пилот по разметке каталога, не доказательство эффекта обучения и не медицинский экзамен. " +
+      "Результат не сохраняется после перезапуска.";
   },
   saveHistory(app) {
     app.progress.status = CellAtlasHistory.save(app.storage, app.progress.history)
@@ -232,7 +261,7 @@ const CellAtlasPage = {
     this.clearExplanation(app);
     app.atlasNext.disabled = true;
     app.atlasImage.hidden = true;
-    const blind = app.control && !session.done;
+    const blind = !!app.pilot || (app.control && !session.done);
     app.atlasStatsPanel.hidden = blind;
     if (blind) app.atlasStats.replaceChildren();
     const stats = blind ? null : this.updateStats(app);
@@ -244,7 +273,13 @@ const CellAtlasPage = {
         (session.index + 1) +
         " / " +
         session.questions.length;
+    if (app.pilot && q)
+      app.atlasProgress.textContent = CellAtlasPilot.labels[app.pilot.phase] + ": вопрос " + (session.index + 1) + " / 10";
     if (!q) {
+      if (app.pilot) {
+        this.pilotResult(app);
+        return;
+      }
       app.atlasPrompt.textContent = session.questions.length
         ? "Результат: " + stats.correct + " / " + stats.attempted
         : "Нет ошибок для повторения";
@@ -286,8 +321,10 @@ const CellAtlasPage = {
       this.controlAnswer(app);
       return;
     }
-    CellAtlasHistory.record(app.progress.history, app.session.mode, q.target, id === q.correct);
-    this.saveHistory(app);
+    if (!app.pilot) {
+      CellAtlasHistory.record(app.progress.history, app.session.mode, q.target, id === q.correct);
+      this.saveHistory(app);
+    }
     for (const button of app.atlasChoices.querySelectorAll("button")) {
       button.disabled = true;
       const choice = q.choices.find((c) => c.id === button.dataset.choice);
@@ -305,11 +342,13 @@ const CellAtlasPage = {
       ".";
     this.enableNext(app);
     this.explain(app, q, id);
-    this.updateStats(app);
+    if (!app.pilot) this.updateStats(app);
   },
   enableNext(app) {
     app.atlasNext.textContent =
       app.session.index + 1 === app.session.questions.length ? "Итог" : "Следующий вопрос";
+    if (app.pilot && app.session.index + 1 === app.session.questions.length)
+      app.atlasNext.textContent = ["К обучению", "К итоговому контролю", "Итог"][app.pilot.phase];
     app.atlasNext.disabled = false;
   },
   controlAnswer(app) {
@@ -322,6 +361,7 @@ CellLoader.define([
   "cell-types.js",
   "cell-catalog-data.js",
   "atlas/quiz.js",
+  "atlas/pilot.js",
   "atlas/history.js",
   "atlas/morphology.js",
 ]);
