@@ -302,7 +302,8 @@
       "exports": [],
       "deps": [
         "tools/build_models.py",
-        "tools/catalog_profile.py"
+        "tools/catalog_profile.py",
+        "tools/control_catalog.py"
       ]
     },
     "atlas.html": {
@@ -382,6 +383,11 @@
         "atlas/quiz.js",
         "atlas/morphology.js"
       ]
+    },
+    "tools/control_catalog.py": {
+      "layer": "tool",
+      "exports": [],
+      "deps": ["tools/build_catalog.py", "tools/build_models.py"]
     },
     "tools/catalog_profile.py": {
       "layer": "tool",
