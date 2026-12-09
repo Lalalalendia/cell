@@ -42,9 +42,9 @@ const CellApp = {
     app.reset = (type, role) => this.reset(app, type, role);
     this.observe(app);
     CellInput.bind(app);
-    CellLesson.bind(app);
+    CellSessionUI.bind(app);
     CellCatalogUI.bind(app);
-    CellHud.refresh(app);
+    CellSessionUI.refresh(app);
     CellCatalogUI.init(app);
     requestAnimationFrame((now) => this.frame(app, now));
   },
@@ -61,13 +61,12 @@ const CellApp = {
     role = type === app.sim.state.cellType ? app.sim.state.lymph?.role : undefined,
   ) {
     app.sim = CellSimulation.create({ cellType: type, lymphRole: role });
-    CellLesson.reset(app);
     app.keys.clear();
     app.held = false;
     app.pulse = false;
     app.auto.setAttribute("aria-pressed", "false");
     app.auto.textContent = "Хемотаксис: выкл.";
-    CellHud.refresh(app);
+    CellSessionUI.refresh(app);
   },
   frame(app, now) {
     const dt = app.last === null ? 0 : Math.min((now - app.last) / 1000, 0.05);
@@ -77,8 +76,7 @@ const CellApp = {
       profile = app.profile();
     app.sim.step(dt, CellInput.read(app, profile));
     if (dt > 0) app.pulse = false;
-    CellHud.update(app, profile, prior, priorHealth);
-    CellLesson.update(app);
+    CellSessionUI.update(app, profile, prior, priorHealth);
     CellScene.draw(app, now / 1000, profile);
     requestAnimationFrame((t) => this.frame(app, t));
   },
@@ -90,6 +88,5 @@ CellLoader.define([
   "render/scene.js",
   "ui/catalog.js",
   "ui/input.js",
-  "ui/hud.js",
-  "ui/lesson.js",
+  "ui/session.js",
 ]);
