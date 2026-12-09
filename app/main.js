@@ -42,6 +42,7 @@ const CellApp = {
     app.reset = (type, role) => this.reset(app, type, role);
     this.observe(app);
     CellInput.bind(app);
+    CellLesson.bind(app);
     CellCatalogUI.bind(app);
     CellHud.refresh(app);
     CellCatalogUI.init(app);
@@ -60,6 +61,7 @@ const CellApp = {
     role = type === app.sim.state.cellType ? app.sim.state.lymph?.role : undefined,
   ) {
     app.sim = CellSimulation.create({ cellType: type, lymphRole: role });
+    CellLesson.reset(app);
     app.keys.clear();
     app.held = false;
     app.pulse = false;
@@ -76,6 +78,7 @@ const CellApp = {
     app.sim.step(dt, CellInput.read(app, profile));
     if (dt > 0) app.pulse = false;
     CellHud.update(app, profile, prior, priorHealth);
+    CellLesson.update(app);
     CellScene.draw(app, now / 1000, profile);
     requestAnimationFrame((t) => this.frame(app, t));
   },
@@ -88,4 +91,5 @@ CellLoader.define([
   "ui/catalog.js",
   "ui/input.js",
   "ui/hud.js",
+  "ui/lesson.js",
 ]);
