@@ -21,8 +21,11 @@ def verify_reviewed_atlas(page, bundle, root):
     expect(page.locator("#atlasReviewStatus")).to_contain_text(
         "импортированным заключениям"
     )
+    control = page.locator('#atlasTraining option[value="control"]')
+    expect(control).to_be_disabled()
+    expect(page.locator("#atlasControlNote")).to_contain_text("Контроль недоступен")
     for mode in ("photo", "sprite", "reverse"):
-        verify_mode(page, mode, lookup, root)
+        verify_mode(page, mode, lookup, root, set())
     keys = page.evaluate("Object.keys(localStorage)")
     assert "cell.atlas.history.v1:" + runtime["historyCatalogSha256"] in keys
     assert "cell.atlas.history.v1:" + runtime["sourceCatalogSha256"] not in keys
