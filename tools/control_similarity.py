@@ -124,7 +124,9 @@ def tile(sheet, path, x, y):
     with Image.open(path) as raw:
         image = raw.convert("RGBA")
     image.thumbnail((145, 145), Image.Resampling.LANCZOS)
-    sheet.paste(image, (x + (145 - image.width) // 2, y + (145 - image.height) // 2), image)
+    sheet.paste(
+        image, (x + (145 - image.width) // 2, y + (145 - image.height) // 2), image
+    )
 
 
 def sheets(output, flags, rows):
@@ -133,7 +135,11 @@ def sheets(output, flags, rows):
         group = flags[start : start + 6]
         sheet = Image.new("RGB", (660, 40 + 185 * len(group)), "white")
         draw = ImageDraw.Draw(sheet)
-        draw.text((10, 10), "MODEL-06: photo / sprite | photo / sprite (manual review)", fill="black")
+        draw.text(
+            (10, 10),
+            "MODEL-06: photo / sprite | photo / sprite (manual review)",
+            fill="black",
+        )
         for i, flag in enumerate(group):
             y = 40 + 185 * i
             a, b = lookup[flag["a"]], lookup[flag["b"]]
