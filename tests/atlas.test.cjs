@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const q = require("../atlas/quiz.js");
+const pilot = require("../atlas/pilot.js");
 const t = require("../cell-types.js");
 function groups(size = 3) {
   return Object.fromEntries(
@@ -124,4 +125,52 @@ test("small reviewed catalogs keep all training rows and cross-pool duplicates f
   const g = groups(30);
   g.neutrophil[29] = { ...g.neutrophil[0], id: "duplicate" };
   assert.throws(() => q.partition(g));
+});
+
+test("pilot uses two disjoint reserve targets and separate practice targets per class per phase", () => {
+  const pools = q.partition(groups(30));
+  const before = JSON.stringify(pools);
+  const p = pilot.create(pools, rng());
+  const seen = new Set();
+  for (const [phase, session] of p.sessions.entries()) {
+    for (const key of Object.keys(pools.practice)) {
+      const targets = session.questions.filter((question) => question.target.cellType === key);
+      assert.equal(targets.length, 2);
+      for (const question of targets) {
+        const row = question.target;
+        assert.ok(!seen.has(row.photoSha256));
+        seen.add(row.photoSha256);
+        assert.ok((phase === 1 ? pools.practice : pools.control)[key].includes(row));
+      }
+    }
+  }
+  assert.equal(seen.size, 30);
+  assert.equal(JSON.stringify(pools), before);
+  assert.equal(pilot.available(q.partition(groups(19))), false);
+  assert.throws(() => pilot.create(q.partition(groups(19)), rng()));
+  const overlap = q.partition(groups(30));
+  overlap.practice.neutrophil = [overlap.control.neutrophil[0], overlap.control.neutrophil[1]];
+  // A deterministic shuffle selecting all four reserve targets must expose the overlap.
+  assert.throws(() => pilot.create(overlap, () => 0.999999));
+});
+
+test("pilot cannot reveal results or advance before phase completion; computes signed difference", () => {
+  for (const [pre, post] of [[4, 8], [8, 4], [6, 6]]) {
+    const p = pilot.create(q.partition(groups(30)), rng());
+    assert.equal(pilot.result(p), null);
+    for (const [phase, correct] of [pre, 10, post].entries()) {
+      assert.equal(pilot.advance(p), false);
+      const session = pilot.current(p);
+      for (let i = 0; i < 10; i++) {
+        const question = q.current(session);
+        const id = i < correct ? question.correct : question.choices.find((c) => c.id !== question.correct).id;
+        assert.ok(q.choose(session, id));
+        assert.equal(q.choose(session, question.correct), false);
+        assert.ok(q.next(session));
+      }
+      assert.equal(pilot.advance(p), phase < 2);
+      if (phase < 2) assert.equal(pilot.result(p), null);
+    }
+    assert.deepEqual(pilot.result(p), { before: pre, after: post, delta: (post - pre) * 10 });
+  }
 });
