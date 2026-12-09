@@ -41,15 +41,23 @@ class ControlCandidateTests(unittest.TestCase):
 
     def test_control_is_balanced_reproducible_and_disjoint(self):
         before = self.catalog.read_bytes(), self.sample.read_bytes()
-        excluded = self.read(self.catalog)["samples"] + self.read(self.sample)["samples"]
+        excluded = (
+            self.read(self.catalog)["samples"] + self.read(self.sample)["samples"]
+        )
         with patch("tools.control_catalog.CONTROL_PER_CLASS", 1):
-            self.assertEqual(prepare_control(self.archive, self.attributes, self.root), 5)
+            self.assertEqual(
+                prepare_control(self.archive, self.attributes, self.root), 5
+            )
             first = (self.root / "control/catalog.json").read_bytes()
             rows = validate_control(self.root)
             self.assertEqual({row["cell_type"] for row in rows}, set(CLASSES))
             for key in ("id", "photo_sha256"):
-                self.assertFalse({row[key] for row in rows} & {row[key] for row in excluded})
-            self.assertTrue(all(row["qa"]["expert_review"] == "pending" for row in rows))
+                self.assertFalse(
+                    {row[key] for row in rows} & {row[key] for row in excluded}
+                )
+            self.assertTrue(
+                all(row["qa"]["expert_review"] == "pending" for row in rows)
+            )
             with self.assertRaisesRegex(ValueError, "already exists"):
                 prepare_control(self.archive, self.attributes, self.root)
             (self.root / "control").rename(self.root / "first")
